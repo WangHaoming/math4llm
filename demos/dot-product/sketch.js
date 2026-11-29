@@ -1,156 +1,238 @@
-// demos/dot-product/sketch.js
-// 向量加法与点积:两个可拖动向量,展示 a+b、夹角、以及点积 = 投影。
-// 「证明演示」:整个图形刚性旋转(夹角不变)把 b 转到 x 轴上,
-// 标注 a·b = |a|cosθ×|b| + |a|sinθ×0 = |a||b|cosθ 的各步计算。
-
 let viz;
 const COL = {};
-let proofT = 0;   // 证明演示动画进度:0 = 原始坐标,1 = b 躺平在 x 轴上
+let proofT = 0;
+let fitScaleExample = false;
 
-// 画布尺寸 = 容器 #canvas-holder 的实际大小(随窗口伸缩)
+const EXAMPLES = {
+  'example-sign': { a: [1, 0], b: [2, 0] },
+  'example-base': { a: [2, 1], b: [3, 4] },
+  'example-double': { a: [2, 1], b: [6, 8] },
+};
+
 function holderSize() {
   const el = document.getElementById('canvas-holder');
-  return { w: Math.max(320, el.clientWidth), h: Math.max(320, el.clientHeight) };
+  return { w: Math.max(1, el.clientWidth), h: Math.max(1, el.clientHeight) };
+}
+
+function gridUnit(w, h) {
+  const extent = fitScaleExample ? 10 : 5;
+  return Math.max(1, Math.min(40, (Math.min(w, h) / 2 - 24) / extent));
+}
+
+function placeVectors(w, h, a, b) {
+  viz = MathViz({ w, h, unit: gridUnit(w, h) });
+  viz.addHandle('a', a[0], a[1], COL.a);
+  viz.addHandle('b', b[0], b[1], COL.b);
 }
 
 function setup() {
   const { w, h } = holderSize();
-  const c = createCanvas(w, h);
-  c.parent('canvas-holder');
-
+  const canvas = createCanvas(w, h);
+  canvas.parent('canvas-holder');
+  canvas.elt.addEventListener('touchcancel', mouseReleased);
   COL.a = color(255, 107, 107);
   COL.b = color(77, 171, 247);
   COL.sum = color(81, 207, 102);
   COL.proj = color(255, 212, 59);
   COL.white = color(255);
+  placeVectors(w, h, [3, 1], [1, -2]);
 
-  viz = MathViz({ w, h, unit: 40 });
-  viz.addHandle('a', 3, 1, COL.a);    // 初始 a = (3, 1)
-  viz.addHandle('b', 1, -2, COL.b);   // 初始 b = (1, -2)
+  for (const [id, example] of Object.entries(EXAMPLES)) {
+    document.getElementById(id).addEventListener('click', () => {
+      fitScaleExample = id !== 'example-sign';
+      placeVectors(width, height, example.a, example.b);
+      document.getElementById('showProj').checked = true;
+      document.getElementById('showSum').checked = false;
+      document.getElementById('showProof').checked = false;
+      proofT = 0;
+    });
+  }
 
-  // 画布跟随容器尺寸(MathViz 原点保持居中)。用 ResizeObserver 而非 p5 的
-  // windowResized:加载过程中面板宽度会变(如 KaTeX 渲染前后),那不触发窗口事件
   new ResizeObserver(() => {
-    const s = holderSize();
-    if (s.w !== width || s.h !== height) { resizeCanvas(s.w, s.h); viz.resize(s.w, s.h); }
+    const { w, h } = holderSize();
+    if (w === width && h === height) return;
+    resizeCanvas(w, h, true);
+    if (viz.unit === gridUnit(w, h)) {
+      viz.resize(w, h);
+    } else {
+      const a = viz.units('a'), b = viz.units('b');
+      placeVectors(w, h, [a.x, a.y], [b.x, b.y]);
+    }
   }).observe(document.getElementById('canvas-holder'));
-
-  KatexSetup();
 }
 
 function draw() {
   background(15, 17, 23);
   viz.drawGrid();
-  viz.drawTicks();
+  viz.drawTicks(undefined, Math.ceil(24 / viz.unit));
 
-  const O = createVector(0, 0);
-  const aP = viz.handle('a'), bP = viz.handle('b');
+  const origin = createVector(0, 0);
+  const a = viz.handle('a'), b = viz.handle('b');
+  const aUnits = viz.toUnits(a), bUnits = viz.toUnits(b);
+  const measures = measure(aUnits, bUnits);
+  const showProof = checked('showProof');
+  const showSum = checked('showSum');
+  const showProjection = checked('showProj') && measures.projection !== null;
 
-  // 证明演示:动画推进/回退(b 太短时不进入,避免方位角失义)
-  const proofOn = checked('showProof') && bP.mag() > 1;
-  proofT = Math.max(0, Math.min(1, proofT + (proofOn ? 0.035 : -0.07)));
-  document.getElementById('proof-box').style.display = checked('showProof') ? '' : 'none';
-  const inProof = proofT > 0.001;
-
-  // 平行四边形 a + b(证明演示期间暂隐,避免画面混乱)
-  if (!inProof && checked('showSum')) {
-    const sum = p5.Vector.add(aP, bP);
-    viz.dashedLine(aP, sum, COL.sum, 90);
-    viz.dashedLine(bP, sum, COL.sum, 90);
-    viz.arrow(O, sum, COL.sum);
-  }
-
-  // 投影:a 在 b 方向上的投影向量(点积的几何意义)
-  if (!inProof && checked('showProj') && bP.mag() > 1) {
-    const bUnit = bP.copy().normalize();
-    const proj = bUnit.copy().mult(p5.Vector.dot(aP, bUnit));
-    viz.dashedLine(aP, proj, COL.white, 70);   // a 端点到投影点的垂线
-    viz.arrow(O, proj, COL.proj, 5);
-  }
-
-  if (inProof) {
-    // 刚性旋转:a、b 同转 −β(β 为 b 的方位角),长度与夹角都不变
-    const beta = Math.atan2(bP.y, bP.x);
-    const t = proofT * proofT * (3 - 2 * proofT);   // 平滑缓动
-    const rot = -beta * t;
-    const ar = aP.copy().rotate(rot), br = bP.copy().rotate(rot);
-
-    // 原始的 a、b 淡显留作参照(端点仍可拖动)
-    viz.arrow(O, aP, fade(COL.a, 60));
-    viz.arrow(O, bP, fade(COL.b, 60));
-    // 旋转后的 a、b
-    viz.arrow(O, ar, COL.a);
-    viz.arrow(O, br, COL.b);
-
-    if (proofT > 0.999) drawProofMarks(O, ar, br);
-    updateProofPanel(aP, bP);
+  if (measures.lengthB === 0) {
+    proofT = 0;
   } else {
-    viz.arrow(O, aP, COL.a);
-    viz.arrow(O, bP, COL.b);
+    proofT = Math.max(0, Math.min(1, proofT + (showProof ? 0.035 : -0.07)));
+  }
+
+  if (proofT > 0) {
+    drawRotation(origin, a, b, measures, showProjection);
+  } else {
+    if (showSum) {
+      const sum = p5.Vector.add(a, b);
+      viz.dashedLine(a, sum, COL.sum, 90);
+      viz.dashedLine(b, sum, COL.sum, 90);
+      drawVector(origin, sum, COL.sum);
+    }
+    if (showProjection) {
+      const extension = b.copy().normalize().mult(Math.hypot(width, height));
+      viz.dashedLine(extension.copy().mult(-1), extension, COL.b, 70);
+    }
+    drawVector(origin, b, COL.b);
+    drawVector(origin, a, COL.a);
+
+    if (showProjection) {
+      const foot = b.copy().normalize().mult(measures.projection * viz.unit);
+      drawProjection(origin, a, foot, measures.projection);
+    }
   }
 
   viz.drawHandles();
-  updatePanel(viz.units('a'), viz.units('b'));
+  setHidden('sum-box', !showSum || proofT > 0);
+  setHidden('proof-box', !showProof);
+  if (showProof) updateProofPanel(aUnits, bUnits, measures);
+  updatePanel(aUnits, bUnits, measures);
 }
 
-// b 已躺平:标注影子、举高、b 的坐标与夹角 θ
-function drawProofMarks(O, ar, br) {
-  const foot = createVector(ar.x, 0);              // a 端点在 x 轴上的垂足
-  viz.arrow(O, foot, COL.proj, 5);                 // 影子 |a|cosθ(黄)
-  viz.dashedLine(ar, foot, COL.white, 90);         // 举高 |a|sinθ(乘 0 被丢弃)
-
-  const au = viz.toUnits(ar);
-  // 标注一律用符号形式(与 README 3.3 的证明步骤一一对应),具体数值看面板;
-  // 影子与 b 的标签分两行错开,避免二者在 x 轴下方重叠
-  viz.label(createVector(ar.x / 2, 0), `|a|·cosθ = ${au.x.toFixed(2)}`, COL.proj, 0, 20);
-  viz.label(createVector(ar.x, ar.y / 2), `|a|·sinθ = ${au.y.toFixed(2)}`, COL.white, ar.y >= 0 ? 62 : -62, 0);
-  viz.label(br, 'b = (|b|, 0)', COL.b, 0, 42);
-  viz.label(ar, 'a = (|a|cosθ, |a|sinθ)', COL.a, 0, ar.y >= 0 ? -16 : 16);
-
-  // 夹角 θ 圆弧(屏幕坐标 y 向下,数学角取负)
-  const angA = Math.atan2(ar.y, ar.x);
-  const s0 = viz.toScreen(createVector(0, 0));
-  push(); noFill(); stroke(255, 255, 255, 110); strokeWeight(1.5);
-  if (angA >= 0) arc(s0.x, s0.y, 64, 64, -angA, 0);
-  else arc(s0.x, s0.y, 64, 64, 0, -angA);
-  pop();
-  viz.label(createVector(Math.cos(angA / 2) * 46, Math.sin(angA / 2) * 46), 'θ', COL.white);
-}
-
-// 步骤面板:数值按"转完之后"的目标坐标计算(动画过程中保持稳定)
-function updateProofPanel(aP, bP) {
-  const beta = Math.atan2(bP.y, bP.x);
-  const ar = viz.toUnits(aP.copy().rotate(-beta));   // 躺平坐标系里的 a
-  const magB = viz.toUnits(bP).mag();                // |b|(长度不因旋转改变)
-
-  set('pfB', `(${magB.toFixed(2)}, 0)`);
-  set('pfA', `(${ar.x.toFixed(2)}, ${ar.y.toFixed(2)})`);
-  set('pfCalc', `${ar.x.toFixed(2)}×${magB.toFixed(2)} + ${ar.y.toFixed(2)}×0`);
-  set('pfRes', `= ${(ar.x * magB).toFixed(2)}(与转轴前的 a·b 相同)`);
-}
-
-function updatePanel(a, b) {
-  const fmt = (x, y) => `(${x.toFixed(2)}, ${y.toFixed(2)})`;
+function measure(a, b) {
   const dot = a.x * b.x + a.y * b.y;
-  const magA = Math.hypot(a.x, a.y), magB = Math.hypot(b.x, b.y);
-  const cos = (magA && magB) ? dot / (magA * magB) : 0;
-  const theta = Math.acos(Math.max(-1, Math.min(1, cos))) * 180 / Math.PI;
-  const scalarProj = magB ? dot / magB : 0;   // a 在 b 上的标量投影
-
-  set('va', fmt(a.x, a.y));
-  set('vb', fmt(b.x, b.y));
-  set('vsum', fmt(a.x + b.x, a.y + b.y));
-  set('dot', dot.toFixed(2));
-  set('theta', theta.toFixed(1) + '°');
-  set('proj', scalarProj.toFixed(2));
+  const lengthA = Math.hypot(a.x, a.y), lengthB = Math.hypot(b.x, b.y);
+  const cosine = lengthA && lengthB ? Math.max(-1, Math.min(1, dot / (lengthA * lengthB))) : null;
+  return { dot, lengthB, cosine, projection: lengthB ? dot / lengthB : null };
 }
 
-// ---- 小工具 ----
-const set = (id, txt) => { document.getElementById(id).textContent = txt; };
-const checked = id => document.getElementById(id).checked;
-const fade = (c, a) => color(red(c), green(c), blue(c), a);
+function drawVector(origin, tip, col) {
+  if (tip.magSq() > 0) viz.arrow(origin, tip, col);
+}
 
-// ---- 拖拽事件转发给公共层 ----
-function mousePressed() { viz.onPressed(); }
-function mouseDragged() { viz.onDragged(); }
+function drawProjection(origin, tip, foot, projection) {
+  viz.dashedLine(tip, foot, COL.white, 100);
+  if (foot.mag() >= 12) {
+    viz.arrow(origin, foot, COL.proj, 5);
+  } else {
+    const point = viz.toScreen(foot);
+    push();
+    noStroke();
+    fill(COL.proj);
+    circle(point.x, point.y, 8);
+    pop();
+  }
+  const label = `p = ${numberText(projection)}`;
+  if (foot.magSq() < 1e-12) {
+    viz.label(foot, label, COL.proj, 25, 24);
+    return;
+  }
+  const direction = foot.copy().normalize();
+  const side = foot.x * tip.y - foot.y * tip.x > 0 ? -1 : 1;
+  viz.label(foot.copy().mult(0.5), label, COL.proj, -direction.y * side * 24, -direction.x * side * 24);
+}
+
+function drawRotation(origin, a, b, { projection, cosine }, showProjection) {
+  const angle = Math.atan2(b.y, b.x);
+  const progress = proofT * proofT * (3 - 2 * proofT);
+  const ar = a.copy().rotate(-angle * progress), br = b.copy().rotate(-angle * progress);
+
+  drawVector(origin, a, fade(COL.a, 60));
+  drawVector(origin, b, fade(COL.b, 60));
+  drawVector(origin, br, COL.b);
+  drawVector(origin, ar, COL.a);
+
+  if (proofT < 1) return;
+  if (showProjection) drawProjection(origin, ar, viz.fromUnits(projection, 0), projection);
+
+  if (cosine === null) return;
+  const angleA = Math.atan2(ar.y, ar.x);
+  const center = viz.toScreen(origin);
+  push();
+  noFill();
+  stroke(255, 255, 255, 110);
+  strokeWeight(1.5);
+  if (angleA > 0) arc(center.x, center.y, 64, 64, -angleA, 0);
+  if (angleA < 0) arc(center.x, center.y, 64, 64, 0, -angleA);
+  pop();
+  viz.label(createVector(Math.cos(angleA / 2) * 46, Math.sin(angleA / 2) * 46), 'θ', COL.white);
+}
+
+function updateProofPanel(a, b, { dot, lengthB, projection }) {
+  if (!lengthB) {
+    set('pfA', '—');
+    set('pfB', '—');
+    set('pfCalc', '—');
+    set('pf-note', '先把蓝箭头拖离原点，给它一个方向。');
+    return;
+  }
+  const ar = a.copy().rotate(-Math.atan2(b.y, b.x));
+  const br = { x: lengthB, y: 0 };
+  set('pfA', pairText(projection, ar.y));
+  set('pfB', pairText(br.x, br.y));
+  set('pfCalc', dotText({ x: projection, y: ar.y }, br, dot));
+  set('pf-note', '旋转后，红箭头的横坐标就是 p。蓝箭头的纵坐标为 0，纵向乘积也是 0。');
+}
+
+function updatePanel(a, b, { dot, lengthB, cosine, projection }) {
+  set('va', pairText(a.x, a.y));
+  set('vb', pairText(b.x, b.y));
+  set('vsum', pairText(a.x + b.x, a.y + b.y));
+  set('dot', numberText(dot));
+  set('theta', cosine === null ? '—' : `${numberText(Math.acos(cosine) * 180 / Math.PI, 1)}°`);
+  set('cosine', cosine === null ? '—' : numberText(cosine));
+  set('length-b', numberText(lengthB));
+  set('proj', projection === null ? '—' : numberText(projection));
+  set('dot-by-coordinates', dotText(a, b, dot));
+  set('dot-by-projection', projection === null ? '蓝箭头长度为 0，投影读数未定义。' : productText(projection, lengthB, dot));
+}
+
+function dotText(a, b, dot) {
+  const [ax, ay, bx, by] = [a.x, a.y, b.x, b.y].map(rounded);
+  return `${factor(ax)} × ${factor(bx)} + ${factor(ay)} × ${factor(by)} ${relation(ax * bx + ay * by, dot)} ${numberText(dot)}`;
+}
+
+function productText(a, b, dot) {
+  const first = rounded(a), second = rounded(b);
+  return `${factor(first)} × ${factor(second)} ${relation(first * second, dot)} ${numberText(dot)}`;
+}
+
+const rounded = (value, digits = 2) => Number(value.toFixed(digits));
+const numberText = (value, digits) => String(rounded(value, digits));
+const pairText = (x, y) => `(${numberText(x)}, ${numberText(y)})`;
+const factor = value => value < 0 ? `(${value})` : String(value);
+const relation = (value, dot) => Math.abs(value - rounded(dot)) < 1e-9 ? '=' : '≈';
+const set = (id, text) => { document.getElementById(id).textContent = text; };
+const setHidden = (id, hidden) => { document.getElementById(id).hidden = hidden; };
+const checked = id => document.getElementById(id).checked;
+const fade = (col, alpha) => color(red(col), green(col), blue(col), alpha);
+
+function mousePressed() {
+  if (mouseX < 0 || mouseX > width || mouseY < 0 || mouseY > height) return;
+  viz.onPressed();
+  if (viz.isDragging()) return false;
+}
+function mouseDragged() {
+  if (!viz.isDragging()) return;
+  viz.onDragged();
+  return false;
+}
 function mouseReleased() { viz.onReleased(); }
+function touchStarted() {
+  if (touches.length === 1) return mousePressed();
+}
+function touchEnded() {
+  if (!viz.isDragging()) return;
+  mouseReleased();
+  return false;
+}

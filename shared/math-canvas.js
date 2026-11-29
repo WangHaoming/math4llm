@@ -57,21 +57,22 @@ function MathViz(opts = {}) {
       pop();
     },
 
-    // 坐标轴刻度数字:每 1 个数学单位一个,x 轴标在轴下方、y 轴标在轴左侧,
+    // 坐标轴刻度数字:默认每 1 个数学单位一个,x 轴标在轴下方、y 轴标在轴左侧,
     // 0 只在原点标一次;贴近画布边缘的刻度不画,避免被裁掉一半
-    drawTicks(col) {
+    drawTicks(col, step = 1) {
       push();
       noStroke(); fill(col || color(154, 160, 180)); textSize(10);
-      const maxX = Math.ceil(w / 2 / unit), maxY = Math.ceil(h / 2 / unit);
+      const maxX = Math.ceil(w / 2 / unit / step) * step;
+      const maxY = Math.ceil(h / 2 / unit / step) * step;
       textAlign(CENTER, TOP);
-      for (let i = -maxX; i <= maxX; i++) {
+      for (let i = -maxX; i <= maxX; i += step) {
         if (i === 0) continue;
         const s = this.toScreen(createVector(i * unit, 0));
         if (s.x < 10 || s.x > w - 10) continue;
         text(i, s.x, h / 2 + 5);
       }
       textAlign(RIGHT, CENTER);
-      for (let j = -maxY; j <= maxY; j++) {
+      for (let j = -maxY; j <= maxY; j += step) {
         if (j === 0) continue;
         const s = this.toScreen(createVector(0, j * unit));
         if (s.y < 10 || s.y > h - 10) continue;
