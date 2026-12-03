@@ -10,7 +10,7 @@
 
 ## 先打开 demo
 
-打开 [demo](./index.html)
+打开 [demo](https://wanghaoming.github.io/math4llm/demos/least-squares/index.html)
 
 画布上是一批**红色散点**和一条**蓝色直线**(由两个蓝色端点定义);右侧面板实时显示
 这条线的斜率 k、截距 b,以及它的两种代价:残差平方和 **SSE**、残差绝对值和 **SAE**。
@@ -413,7 +413,7 @@ k 和 b 随便取,所有可能的预测 ŷ 张成 n 维空间里的一张**二�
 > 找出离真实答案最近的那一个"。**
 
 > 想**亲手拖着看**这张模型平面、看残差怎么随"垂直程度"由灰变绿,去隔壁的
-> [正交投影 · 最小二乘的几何本质](../orthogonal-projection/)——那个 demo 专门
+> [正交投影 · 最小二乘的几何本质](https://wanghaoming.github.io/math4llm/demos/orthogonal-projection/index.html)——那个 demo 专门
 > 把本节画成了可交互的三维场景,还配了欧氏距离的详细注解。
 
 ### 6.3 为什么"平方误差最小"就是"找最近的点"

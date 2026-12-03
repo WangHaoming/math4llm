@@ -11,10 +11,10 @@
 
 | demo | 领域 | 一句话 |
 |------|------|--------|
-| [什么是神经网络](demos/what-is-nn/) | 神经网络 | 在浏览器里现场训练一个迷你网络识别手写数字,亲眼看它从瞎猜到学会。 |
-| [向量加法 · 点积](demos/dot-product/) | 线性代数 | 拖动两个向量,实时看加法、夹角,以及点积的几何意义——投影。 |
-| [最小二乘 vs 最小绝对偏差](demos/least-squares/) | 回归 | 拖散点、调直线,同屏对比平方误差(L2)与绝对值误差(L1),看离群点如何拽走 L2 却拽不动 L1。 |
-| [正交投影 · 最小二乘的几何本质](demos/orthogonal-projection/) | 线性代数 | 三维场景里拖 k、b:预测点在模型平面上滑动,残差随「垂直程度」由灰变绿——最小二乘解就是垂足。 |
+| [什么是神经网络](https://wanghaoming.github.io/math4llm/demos/what-is-nn/index.html) | 神经网络 | 在浏览器里现场训练一个迷你网络识别手写数字,亲眼看它从瞎猜到学会。 |
+| [向量加法 · 点积](https://wanghaoming.github.io/math4llm/demos/dot-product/index.html) | 线性代数 | 拖动两个向量,实时看加法、夹角,以及点积的几何意义——投影。 |
+| [最小二乘 vs 最小绝对偏差](https://wanghaoming.github.io/math4llm/demos/least-squares/index.html) | 回归 | 拖散点、调直线,同屏对比平方误差(L2)与绝对值误差(L1),看离群点如何拽走 L2 却拽不动 L1。 |
+| [正交投影 · 最小二乘的几何本质](https://wanghaoming.github.io/math4llm/demos/orthogonal-projection/index.html) | 线性代数 | 三维场景里拖 k、b:预测点在模型平面上滑动,残差随「垂直程度」由灰变绿——最小二乘解就是垂足。 |
 
 > **规划中:** 微分 · 导数(割线逼近切线,看导数作为瞬时变化率的含义)。
 
@@ -104,7 +104,7 @@ math4llm/
 4. 写 `README.md`,说明用法并讲透该概念的几何 / 物理意义(参考
    [`demos/dot-product/README.md`](demos/dot-product/README.md))。
 5. 在首页 [`index.html`](index.html) 把对应卡片从 `class="card soon"`(占位)
-   改成 `class="card" href="demos/<name>/index.html"`(激活)。
+   改成 `class="card" href="https://wanghaoming.github.io/math4llm/demos/<name>/index.html"`(激活)。
 
 需要三维场景或整页长文时,不必套 `MathViz`——参考
 [`demos/orthogonal-projection/`](demos/orthogonal-projection/)(WEBGL)与
