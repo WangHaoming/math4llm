@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>神经网络 · 用最小二乘训练</title>
+<style>
+/* ── 主题(与第一章 what-is-nn 相同的暗色变量)──────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:      #0d1117;
+  --panel:   #161b22;
+  --border:  #30363d;
+  --text:    #c9d1d9;
+  --dim:     #8b949e;
+  --accent:  #58a6ff;
+  --red:     #f85149;
+  --green:   #3fb950;
+  --yellow:  #d29922;
+  --orange:  #d2691e;
+}
+body {
+  background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 15px; line-height: 1.8;
+}
+.mono { font-family: 'SF Mono', Consolas, monospace; }
+b.l2 { color: var(--green); }
+b.ce { color: var(--accent); }
+
+/* ── 页面骨架:单列居中,步骤卡片 ─────────────────────────────────────────── */
+.page { max-width: 860px; margin: 0 auto; padding: 40px 20px 80px; }
+.hero { text-align: center; margin-bottom: 48px; }
+.hero h1 { font-size: 30px; margin-bottom: 12px; }
+.hero p { color: var(--dim); font-size: 15px; }
+.step-card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+  padding: 28px 32px; margin-bottom: 36px;
+}
+.step-head { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.step-num {
+  width: 36px; height: 36px; min-width: 36px; border-radius: 50%;
+  background: var(--accent); color: #fff; font-weight: 700; font-size: 18px;
+  display: flex; align-items: center; justify-content: center;
+}
+.step-head h2 { font-size: 20px; }
+.step-card > p { margin-bottom: 14px; }
+.note { color: var(--dim); font-size: 13px; }
+
+.btn {
+  display: inline-block; padding: 9px 20px; border-radius: 8px;
+  border: 1px solid var(--border); background: #21262d; color: var(--text);
+  cursor: pointer; font-family: inherit; font-size: 15px; transition: background .15s;
+}
+.btn:hover { background: #30363d; }
+.btn.primary { background: #1f6feb; border-color: #388bfd; color: #fff; }
+.btn.primary:hover { background: #388bfd; }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.done { background: #1a3620; border-color: var(--green); color: var(--green); }
+.btn.small { padding: 3px 12px; font-size: 12px; }
+.controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 12px 0 16px; }
+
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.seg button { padding: 4px 12px; border: none; background: var(--bg); color: var(--dim); cursor: pointer; font-family: inherit; font-size: 13px; }
+.seg button.on { background: #1f6feb; color: #fff; }
+.seg button:disabled { opacity: .45; cursor: default; }
+.seg-label { color: var(--dim); font-size: 13px; margin-right: 6px; }
+
+canvas { image-rendering: pixelated; }
+.chart { display: block; width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; image-rendering: auto; }
+.chart-title { color: var(--dim); font-size: 13px; margin: 14px 0 6px; }
+
+/* 一张卡片 + 它的残差图 */
+.card-row { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; margin: 12px 0; }
+.card-side { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 120px; }
+.card-side canvas.digit { width: 98px; height: 98px; border: 1px solid var(--border); border-radius: 6px; }
+.card-side .lab { font-size: 14px; text-align: center; line-height: 1.5; }
+.chart-side { flex: 1; min-width: 300px; }
+.readout { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 16px; font-size: 14px; margin-top: 10px; }
+.readout .big { font-size: 20px; font-weight: 700; }
+.tag-model { display: inline-block; font-size: 12px; color: var(--yellow); border: 1px solid var(--yellow); border-radius: 10px; padding: 0 10px; margin-left: 6px; }
+
+/* 方程组:三张矩阵热图 */
+.equation { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; margin: 16px 0 6px; }
+.mat { text-align: center; }
+.mat canvas { border: 1px solid var(--border); border-radius: 3px; background: var(--bg); display: block; margin: 0 auto; }
+.mat .cap { font-size: 12px; color: var(--dim); margin-top: 4px; line-height: 1.4; }
+.mat .name { font-family: 'SF Mono', Consolas, monospace; font-size: 14px; }
+.op { font-size: 22px; color: var(--dim); }
+.formula { text-align: center; font-family: 'SF Mono', Consolas, monospace; font-size: 16px; margin: 6px 0 4px; }
+
+.lab-panel { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px 18px; margin: 18px 0 4px; }
+.lab-panel .lab-title { color: var(--text); font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.lab-row { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+.zero-map { display: none; align-items: center; gap: 12px; margin-top: 10px; }
+.zero-map.show { display: flex; }
+.zero-map canvas { width: 84px; height: 84px; border: 1px solid var(--border); border-radius: 4px; }
+
+.msg { display: none; margin-top: 12px; padding: 10px 14px; border-radius: 8px; font-size: 14px; }
+.msg.show { display: block; }
+.msg.ok { border: 1px solid var(--green); color: var(--green); background: rgba(63,185,80,.08); }
+.msg.warn { border: 1px solid var(--yellow); color: var(--yellow); background: rgba(210,153,34,.08); }
+
+/* 下山区 */
+.train-stats { display: flex; gap: 28px; flex-wrap: wrap; margin: 4px 0 6px; }
+.stat .k { color: var(--dim); font-size: 13px; }
+.stat .v { font-size: 28px; font-weight: 700; color: var(--accent); }
+.stat .v.green { color: var(--green); }
+.stepbox { background: var(--bg); border: 1px dashed var(--border); border-radius: 8px; padding: 14px 16px; margin: 6px 0 10px; display: none; }
+.stepbox.show { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+.stepbox canvas.digit { width: 70px; height: 70px; border: 1px solid var(--border); border-radius: 4px; }
+.wgrid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 8px; }
+.wgrid canvas { width: 100%; border: 1px solid var(--border); border-radius: 3px; }
+
+/* 对照表 */
+.cmp { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+.cmp th, .cmp td { border: 1px solid var(--border); padding: 7px 12px; text-align: center; }
+.cmp th { background: var(--bg); color: var(--dim); font-weight: 600; }
+.cmp td:first-child { text-align: left; }
+.cmp td.num { font-family: 'SF Mono', Consolas, monospace; }
+.cmp tr.best td.acc { color: var(--green); font-weight: 700; }
+.heads { display: flex; gap: 30px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+
+/* 罚分 / 推力 */
+.pen-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+@media (max-width: 640px) { .pen-row { grid-template-columns: 1fr; } }
+.slider-row { display: flex; align-items: center; gap: 12px; margin: 14px 0 4px; flex-wrap: wrap; }
+.slider-row input { flex: 1; min-width: 200px; accent-color: #1f6feb; }
+.legend { font-size: 13px; color: var(--dim); }
+.legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin: 0 4px 0 10px; }
+
+.closing { text-align: center; color: var(--dim); margin-top: 20px; font-size: 15px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="hero">
+    <h1>不下山，能把神经网络直接"算"出来吗？</h1>
+    <p>第一章的网络靠 3740 步「猜 → 对答案 → 拧」学会认字；最小二乘一章的直线却能用正规方程一步算到碗底。<br>
+       同一个网络、同一批卡片，这一章看看最小二乘能走多远。</p>
+  </div>
+
+  <!-- ═══ 步骤 1 ═══ -->
+  <div class="step-card">
+    <div class="step-head"><div class="step-num">1</div><h2>把"投票"看成回归：每张卡片都有 10 个残差</h2></div>
+    <p>第一章的网络和这里完全一样：196 个格子 → 64 个打分小组（ReLU）→ 十个评委给 0~9 各打一个分。
+       现在换个眼光看最后那次投票：把标准答案也写成 10 个数——<b>正确那一格是 1，其余是 0</b>。
+       评委打的分 z 和这 10 个目标数之差，就是 10 个<b>残差</b>，和最小二乘一章散点到直线的那段竖线是同一个东西。</p>
+    <div class="card-row">
+      <div class="card-side">
+        <canvas class="digit" id="s1-digit" width="14" height="14"></canvas>
+        <div class="lab" id="s1-label"></div>
+        <button class="btn small" id="btn-s1-next">🔀 换一张</button>
+      </div>
+      <div class="chart-side">
+        <canvas class="chart" id="s1-chart" width="640" height="250"></canvas>
+        <div class="legend">
+          <i style="background:var(--accent)"></i>评委打的分 z
+          <i style="background:none;border:1px solid var(--text);height:8px"></i>目标（正确那格 1，其余 0）
+          <i style="background:var(--red)"></i>残差 e = z − 目标（下方数字是 e²）
+        </div>
+      </div>
+    </div>
+    <div class="readout" id="s1-readout"></div>
+  </div>
+
+  <!-- ═══ 步骤 2 ═══ -->
+  <div class="step-card">
+    <div class="step-head"><div class="step-num">2</div><h2>第一层先不管，投票层一步算出来</h2></div>
+    <p>把第一层固定在出厂时的随机状态——就是第一章步骤 2 那 64 张雪花模板。每张卡片先被它们各打一次分，
+       得到 64 个特征分数 h。剩下的投票层只做一件事：<b>64 个特征 → 10 个分数的加权求和</b>。
+       这正是最小二乘一章的线性模型，只不过特征从 1 个变成 64 个、要拟合的目标从 1 列变成 10 列。
+       于是可以直接套正规方程：</p>
+    <div class="formula">(HᵀH + λI) · W₂ = HᵀY</div>
+    <p class="note" style="text-align:center">H：6000 张卡片 × 64 个特征分数；Y：6000 × 10 的标准答案（每行一个 1）；W₂：要求的 64 × 10 个投票旋钮</p>
+    <div class="controls">
+      <button class="btn primary" id="btn-solve">📐 解方程，算出投票层</button>
+      <span><span class="seg-label">λ</span><span class="seg" id="seg-lam"><button data-v="0">0（纯最小二乘）</button><button data-v="1" class="on">1（加一点点）</button></span></span>
+    </div>
+    <div class="equation" id="equation" style="display:none">
+      <div class="mat"><canvas id="mat-g" width="64" height="64" style="width:160px;height:160px"></canvas>
+        <div class="cap"><span class="name">HᵀH</span><br>64 × 64</div></div>
+      <div class="op">×</div>
+      <div class="mat"><canvas id="mat-w" width="10" height="64" style="width:40px;height:160px"></canvas>
+        <div class="cap"><span class="name">W₂</span><br>64 × 10</div></div>
+      <div class="op">=</div>
+      <div class="mat"><canvas id="mat-r" width="10" height="64" style="width:40px;height:160px"></canvas>
+        <div class="cap"><span class="name">HᵀY</span><br>64 × 10</div></div>
+    </div>
+    <div class="msg ok" id="s2-msg"></div>
+
+    <div class="lab-panel">
+      <div class="lab-title">进阶实验：换一个第一层，再解一次</div>
+      <p class="note">第一层还是随机的、不训练，只改打分小组的数量；或者干脆不要第一层，让 196 个像素直接投票。
+         每次都是一步算完，成绩记进步骤 6 的对照表。λ 用上面选的值——试试"没有隐藏层 + λ = 0"。</p>
+      <div class="lab-row" style="margin-top:8px">
+        <span class="seg" id="seg-width">
+          <button data-v="0">没有隐藏层</button><button data-v="64" class="on">随机 64</button><button data-v="128">随机 128</button><button data-v="256">随机 256</button><button data-v="512">随机 512</button>
+        </span>
+        <button class="btn small" id="btn-width">算一次</button>
+        <span class="note mono" id="width-progress"></span>
+      </div>
+      <div class="msg" id="width-msg"></div>
+      <div class="zero-map" id="zero-map">
+        <canvas id="zero-canvas" width="14" height="14"></canvas>
+        <span class="note">红格 = 在 6000 张卡片里<b>从来没有墨迹</b>的像素。它们在 H 里是全 0 的列，<br>
+          对应的旋钮取什么值都不影响预测——HᵀH 因此不可逆，正规方程解不唯一。</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ 步骤 3 ═══ -->
+  <div class="step-card">
+    <div class="step-head"><div class="step-num">3</div><h2>第一层没有公式，只能下山——但可以用平方误差下山</h2></div>
+    <p>第一层为什么不能也一步算出来？它的输出要先过 ReLU（一个尖角），再乘上投票层的旋钮（两层相乘），
+       犯错程度对第一层的旋钮不再是一只碗，写不出正规方程。只能像第一章那样一步步拧。
+       不过，<b>犯错程度可以换成平方误差</b>：输出层收到的调整信号从交叉熵的 p − y，变成 2(z − y)——就是残差本身。
+       除此之外，批大小、步长、步数、出厂状态都和第一章一模一样。</p>
+    <div class="controls">
+      <span><span class="seg-label">犯错程度</span><span class="seg" id="seg-loss"><button data-v="mse" class="on">平方误差（本章）</button><button data-v="ce">交叉熵（第一章）</button></span></span>
+    </div>
+    <div class="controls" style="margin-top:0">
+      <button class="btn" id="btn-step">👣 下山一步</button>
+      <button class="btn primary" id="btn-train">▶ 下山 3740 步（几秒钟）</button>
+      <button class="btn" id="btn-reset">🔄 回到出厂状态</button>
+    </div>
+    <div class="stepbox" id="stepbox">
+      <div style="text-align:center">
+        <canvas class="digit" id="step-digit" width="14" height="14"></canvas>
+        <div class="note" id="step-label"></div>
+      </div>
+      <div style="flex:1; min-width:280px">
+        <canvas class="chart" id="step-chart" width="600" height="170"></canvas>
+        <div class="note" id="step-cap"></div>
+      </div>
+    </div>
+    <div class="train-stats">
+      <div class="stat"><div class="k">已下山步数（每步 32 张卡片）</div><div class="v mono" id="stat-steps">0</div></div>
+      <div class="stat"><div class="k">考试成绩（500 张没见过的图）</div><div class="v mono green" id="stat-acc">--</div></div>
+    </div>
+    <div class="chart-title">犯错程度（这一批 32 张的平均；越低越好）<span id="stat-loss"></span></div>
+    <canvas class="chart" id="loss-chart" width="796" height="200"></canvas>
+    <div class="chart-title">64 个打分小组的模板（第一层旋钮）——下山时它们从雪花里长出笔画</div>
+    <div class="wgrid" id="weight-grid"></div>
+    <div class="msg ok" id="s3-msg"></div>
+  </div>
+
+  <!-- ═══ 步骤 4 ═══ -->
+  <div class="step-card">
+    <div class="step-head"><div class="step-num">4</div><h2>下山的终点在哪：用正规方程查一查</h2></div>
+    <p>步骤 3 下完山后，第一层已经训练好了。<b>把它固定住</b>，投票层又变回一个线性模型——
+       正规方程能直接算出这一层平方误差的最低点（碗底）。拿它和下山得到的投票层比一比：</p>
+    <div class="controls">
+      <button class="btn primary" id="btn-refit" disabled>📐 保留第一层，投票层改用正规方程重算</button>
+      <span class="note" id="refit-hint">先在步骤 3 下山</span>
+    </div>
+    <div id="refit-out" style="display:none">
+      <table class="cmp" id="refit-table"></table>
+      <div class="heads">
+        <div class="mat"><canvas id="head-sgd" width="10" height="64" style="width:50px;height:200px"></canvas><div class="cap">下山得到的 W₂</div></div>
+        <div class="mat"><canvas id="head-ls" width="10" height="64" style="width:50px;height:200px"></canvas><div class="cap">正规方程算出的 W₂</div></div>
+      </div>
+      <div class="msg show" id="refit-msg"></div>
+    </div>
+  </div>
+
+  <!-- ═══ 步骤 5 ═══ -->
+  <div class="step-card">
+    <div class="step-head"><div class="step-num">5</div><h2>平方误差为什么不如交叉熵：答对了也挨罚</h2></div>
+    <p>只看一张卡片：其余 9 个分数都是 0，拖动滑块改变<b>正确那一格的分数 z</b>，看两种犯错程度怎么罚、往哪推。
+       推力 = 罚分曲线的下坡方向：正数把 z 往上推，负数把 z 往下按。</p>
+    <div class="slider-row">
+      <span class="mono">z =</span>
+      <input type="range" id="z-slider" min="-2" max="5" step="0.05" value="2">
+      <span class="mono" id="z-val" style="width:48px">2.00</span>
+    </div>
+    <div class="pen-row">
+      <div><div class="chart-title" style="margin-top:4px">罚分</div><canvas class="chart" id="pen-chart" width="400" height="230"></canvas></div>
+      <div><div class="chart-title" style="margin-top:4px">推力（正 = 往上推，负 = 往下按）</div><canvas class="chart" id="push-chart" width="400" height="230"></canvas></div>
+    </div>
+    <div class="legend" style="margin-top:6px"><i style="background:var(--green)"></i>平方误差 (z − 1)²　<i style="background:var(--accent)"></i>交叉熵 −ln p（p = softmax 给正确答案的把握）</div>
+    <div class="readout" id="pen-readout"></div>
+    <div class="readout" id="too-right"></div>
+  </div>
+
+  <!-- ═══ 步骤 6 ═══ -->
+  <div class="step-card">
+    <div class="step-head"><div class="step-num">6</div><h2>成绩对照</h2></div>
+    <p>前面每算一次、每下完一次山，结果都记在这里（同一个网络结构、同一批 6000 张卡片、同一套 500 道考题）：</p>
+    <table class="cmp" id="runs-table"></table>
+    <p class="closing">最小二乘能把<b>最后一层</b>一步算到碗底；第一层的模板，还是得靠下山一点点拧出来。<br>
+      这就是为什么：线性的那一层有公式，往里走只剩梯度下降。</p>
+  </div>
+
+</div>
+
+<script src="../what-is-nn/mnist_data.js"></script>
+<script src="core.js"></script>
+<script src="sketch.js"></script>
+</body>
+</html>
