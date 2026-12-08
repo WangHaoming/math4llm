@@ -11,6 +11,8 @@
 ## 先打开 demo
 
 打开 [demo](https://wanghaoming.github.io/math4llm/demos/least-squares/index.html)
+<iframe src="https://wanghaoming.github.io/math4llm/demos/least-squares/index.html" width="100%" height="720" style="border:0" loading="lazy"></iframe>
+
 
 画布上是一批**红色散点**和一条**蓝色直线**(由两个蓝色端点定义);右侧面板实时显示
 这条线的斜率 k、截距 b,以及它的两种代价:残差平方和 **SSE**、残差绝对值和 **SAE**。
