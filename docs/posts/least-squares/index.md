@@ -1,3 +1,7 @@
+---
+description: 拖散点、调直线,同屏对比平方误差(L2)与绝对值误差(L1),看离群点如何拽走 L2 却拽不动 L1。
+---
+
 # 回归 · 最小二乘 vs 最小绝对偏差
 
 上一篇讲了神经元怎样用权重给输入打分。这一篇接着问：**训练时，怎么知道权重调得好不好？**
@@ -10,8 +14,7 @@
 
 ## 先打开 demo
 
-打开 [demo](https://wanghaoming.github.io/math4llm/demos/least-squares/index.html)
-<iframe src="https://wanghaoming.github.io/math4llm/demos/least-squares/index.html" width="100%" height="720" style="border:0" loading="lazy"></iframe>
+<DemoFrame name="least-squares" title="最小二乘 vs 最小绝对偏差" />
 
 
 画布上是一批**红色散点**和一条**蓝色直线**(由两个蓝色端点定义);右侧面板实时显示
@@ -262,7 +265,7 @@ L1 继承了中位数的稳健——demo 里那条紫线,就是这份稳健在�
      > (比如有一整片同样好的解),其中也可以有不贴任何点的。但只要存在这样一条,
      > 枚举点对就一定能把它找出来。于是 demo 枚举所有点对(n≤15,最多
      > C(15,2)=105 对),每对确定一条候选直线,算出它的 SAE,取最小的那条,
-     > 代码见 [bestFitL1()](./sketch.js#L150)。x 相同的点对(竖线)跳过;所有点 x
+     > 代码见 [bestFitL1()](https://github.com/WangHaoming/math4llm/blob/main/docs/public/demos/least-squares/sketch.js#L150)。x 相同的点对(竖线)跳过;所有点 x
      > 全相同时 k、b 定不下来,面板显示"—",和 L2 一样。
      >
      > 真实世界里点很多时不会枚举点对,而是用**线性规划**或**迭代重加权最小二乘
@@ -415,7 +418,7 @@ k 和 b 随便取,所有可能的预测 ŷ 张成 n 维空间里的一张**二�
 > 找出离真实答案最近的那一个"。**
 
 > 想**亲手拖着看**这张模型平面、看残差怎么随"垂直程度"由灰变绿,去隔壁的
-> [正交投影 · 最小二乘的几何本质](https://wanghaoming.github.io/math4llm/demos/orthogonal-projection/index.html)——那个 demo 专门
+> [正交投影 · 最小二乘的几何本质](../orthogonal-projection/)——那个 demo 专门
 > 把本节画成了可交互的三维场景,还配了欧氏距离的详细注解。
 
 ### 6.3 为什么"平方误差最小"就是"找最近的点"

@@ -1,3 +1,7 @@
+---
+description: 同一个手写数字网络:投票层用正规方程一步算出,第一层仍要下山;再看平方误差为什么不适合分类。
+---
+
 # 神经网络 · 用最小二乘训练
 
 [第一章](../what-is-nn/)里，一个 196 → 64 → 10 的小网络靠 3740 步「猜 → 对答案 → 拧」学会了认手写数字。
@@ -25,7 +29,7 @@
 
 ## 先打开 demo
 
-打开 [demo](https://wanghaoming.github.io/math4llm/demos/nn-least-squares/index.html)
+<DemoFrame name="nn-least-squares" title="用最小二乘训练神经网络" :embed="false" />
 
 页面和第一章一样是一张往下滚的长卷，共六个步骤：
 

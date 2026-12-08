@@ -4,25 +4,39 @@
 伏笔,**最小二乘**回收它(最优解就是一次投影),**正交投影**把「投影」讲到
 几何本质,最后**神经网络**里最重要的那次运算又正是点积。建议按上表顺序体验。
 
-每个 demo 目录下都有自己的 `README.md`,详细讲解它所演示概念的几何 / 物理意义
+每篇文章(`docs/posts/<name>/index.md`)详细讲解它所演示概念的几何 / 物理意义
 ——那才是本项目的核心价值,画面只是入口。
 
 ## 运行
 
-纯静态、无构建步骤。直接双击根目录的 `index.html` 即可打开。
-
-若浏览器对本地文件(`file://`)有跨源限制,在项目根目录起一个静态服务器:
+站点用 [VitePress](https://vitepress.dev/) 生成,文章即 markdown,demo 是纯静态页面。
 
 ```bash
-python3 -m http.server 8000
-# 然后访问 http://localhost:8000
+npm install
+npm run docs:dev      # 本地开发,http://localhost:5173/math4llm/
+npm run docs:build    # 构建到 docs/.vitepress/dist(含死链检查)
+npm run docs:preview  # 预览构建结果
 ```
+
+demo 本身无构建步骤。单独调某个 demo 时,也可以在 `docs/public/` 下起静态服务器:
+
+```bash
+cd docs/public && python3 -m http.server 8000
+# 访问 http://localhost:8000/demos/<name>/index.html
+```
+
+## 部署
+
+推送到 `main` 后,GitHub Actions(`.github/workflows/deploy.yml`)自动构建并发布到
+GitHub Pages。首次启用需在仓库 **Settings → Pages → Build and deployment → Source**
+选 **GitHub Actions**。
 
 ## 技术栈
 
-- **p5.js** —— 画布、动画、交互(用「全局模式」)。
-- **KaTeX** —— 渲染数学公式。
-- 第三方库全部走 CDN,**没有打包器、没有构建步骤**。
+- **VitePress** —— 博客站点:首页、文章、侧边栏、全文搜索;公式由 markdown-it-mathjax3 在构建时渲染。
+- **p5.js** —— demo 的画布、动画、交互(用「全局模式」)。
+- **KaTeX** —— demo 面板里的公式。
+- demo 的第三方库全部走 CDN,**没有打包器、没有构建步骤**。
 
 不是每个 demo 都长一个样,渲染方式按需要而定:
 
@@ -30,37 +44,43 @@ python3 -m http.server 8000
 |------|----------|
 | dot-product、least-squares | p5.js 2D + 公共层 `MathViz` |
 | orthogonal-projection | p5.js **WEBGL**(三维场景,自带专属绘制,不走 MathViz) |
-| what-is-nn | 纯原生 `<canvas>` + 少量 JS,自成一页(不依赖 p5 / KaTeX) |
+| what-is-nn、nn-least-squares | 纯原生 `<canvas>` + 少量 JS,自成一页(不依赖 p5 / KaTeX) |
 
 新增二维图形类 demo 时,优先复用公共层;只有确实需要三维或整页叙事时,才像
-后两个 demo 那样另起炉灶。
+后两类 demo 那样另起炉灶。
 
 ## 目录结构
 
 ```
 math4llm/
-├── index.html              # 首页:所有 demo 的导航卡片
-├── README.md               # 本文件:面向开发者的项目说明
-├── CLAUDE.md / AGENTS.md   # 给 AI 助手的项目约定
-├── shared/                 # 公共层,二维 demo 复用
-│   ├── style.css           # 全局样式(首页卡片 + demo 面板)
-│   ├── math-canvas.js      # MathViz:网格 / 坐标轴 / 坐标变换 / 箭头 / 可拖拽端点
-│   └── katex-setup.js      # KatexSetup():渲染页面里的 LaTeX
-└── demos/<demo-name>/
-    ├── index.html
-    ├── sketch.js           # (WEBGL / 原生 canvas 的 demo 结构可不同)
-    └── README.md           # 该 demo 的用法 + 概念的几何 / 物理意义
+├── README.md / project.md      # 本文件:面向开发者的项目说明
+├── CLAUDE.md / AGENTS.md       # 给 AI 助手的项目约定
+├── package.json                # VitePress 依赖与 docs:* 脚本
+├── .github/workflows/deploy.yml
+└── docs/                       # VitePress 源目录
+    ├── .vitepress/
+    │   ├── config.mts          # 站点配置:导航、侧边栏(文章顺序)、搜索
+    │   └── theme/              # DemoFrame 组件 + custom.css
+    ├── index.md                # 首页
+    ├── posts/
+    │   ├── index.md            # 全部文章
+    │   └── <name>/index.md     # 文章(配图放同目录;todo.md 等草稿不参与建站)
+    └── public/                 # 原样拷贝到站点根
+        ├── shared/             # demo 公共层:style.css / math-canvas.js / katex-setup.js
+        └── demos/<name>/       # demo 本体:index.html + sketch.js ...
 ```
 
-> **约定:** 每个 demo 目录**必须且只有一个** `README.md`,既说明如何交互,又
-> 详细讲透所演示概念的几何 / 物理意义,不另建平行讲解文档。
+线上地址:文章在 `/math4llm/posts/<name>/`,demo 在 `/math4llm/demos/<name>/index.html`。
+
+> **约定:** 每个 demo 对应**且只对应一篇**文章 `docs/posts/<name>/index.md`,既说明
+> 如何交互,又详细讲透所演示概念的几何 / 物理意义,不另建平行讲解文档。
 
 ## 加一个新 demo
 
 以最常见的二维图形 demo 为例:
 
-1. 在 `demos/` 下新建文件夹,如 `demos/derivative/`,复制
-   [`demos/dot-product/`](demos/dot-product/) 作模板。
+1. 新建 `docs/public/demos/<name>/`,如 `docs/public/demos/derivative/`,复制
+   [`docs/public/demos/dot-product/`](docs/public/demos/dot-product/) 作模板。
 2. 改 `index.html` 的标题与面板内容。
 3. 写 `sketch.js`,用公共层 `MathViz` 起步:
 
@@ -83,14 +103,20 @@ math4llm/
    function mouseReleased() { viz.onReleased(); }
    ```
 
-4. 写 `README.md`,说明用法并讲透该概念的几何 / 物理意义(参考
-   [`demos/dot-product/README.md`](demos/dot-product/README.md))。
-5. 在首页 [`index.html`](index.html) 把对应卡片从 `class="card soon"`(占位)
-   改成 `class="card" href="https://wanghaoming.github.io/math4llm/demos/<name>/index.html"`(激活)。
+4. 写文章 `docs/posts/<name>/index.md`,说明用法并讲透该概念的几何 / 物理意义(参考
+   [`docs/posts/dot-product/index.md`](docs/posts/dot-product/index.md)),开头嵌入 demo:
+
+   ```md
+   <DemoFrame name="derivative" title="微分 · 导数" />
+   ```
+
+5. 把文章挂上站点:`docs/.vitepress/config.mts` 的 `posts` 数组、首页
+   `docs/index.md` 的 `features`、`docs/posts/index.md` 的表格。
+6. `npm run docs:build`,确认无死链、公式正常。
 
 需要三维场景或整页长文时,不必套 `MathViz`——参考
-[`demos/orthogonal-projection/`](demos/orthogonal-projection/)(WEBGL)与
-[`demos/what-is-nn/`](demos/what-is-nn/)(原生 canvas)。
+[`docs/public/demos/orthogonal-projection/`](docs/public/demos/orthogonal-projection/)(WEBGL)与
+[`docs/public/demos/what-is-nn/`](docs/public/demos/what-is-nn/)(原生 canvas)。
 
 ### MathViz API 速查
 

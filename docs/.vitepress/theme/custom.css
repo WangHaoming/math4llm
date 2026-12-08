@@ -1,0 +1,49 @@
+/* 主色沿用 demo 里的蓝色 */
+:root {
+  --vp-c-brand-1: #2563eb;
+  --vp-c-brand-2: #3b82f6;
+  --vp-c-brand-3: #1d4ed8;
+  --vp-c-brand-soft: rgba(37, 99, 235, 0.14);
+}
+.dark {
+  --vp-c-brand-1: #60a5fa;
+  --vp-c-brand-2: #3b82f6;
+  --vp-c-brand-3: #2563eb;
+}
+
+/* 嵌入式 demo */
+.demo-frame {
+  margin: 20px 0;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--vp-c-bg-soft);
+}
+.demo-frame__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  font-size: 14px;
+}
+.demo-frame__title { font-weight: 600; }
+.vp-doc .demo-frame__open { text-decoration: none; white-space: nowrap; }
+.demo-frame iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--vp-c-divider);
+  background: #fff;
+}
+
+/* 长公式在窄屏上横向滚动,不撑破版面 */
+.vp-doc mjx-container[display="true"] {
+  display: block;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 0;
+}
+
+/* 字符画:等宽且不折行 */
+.vp-doc div[class*='language-'] pre { white-space: pre; }

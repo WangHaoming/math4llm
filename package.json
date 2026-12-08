@@ -1,0 +1,18 @@
+{
+  "name": "math4llm",
+  "version": "1.0.0",
+  "description": "用交互式图像理解数学与机器学习里的核心概念。每个概念是一个独立的小 demo, 拖一拖、调一调,看公式背后的几何意义——而不是把公式背下来。",
+  "scripts": {
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "markdown-it-mathjax3": "^4.3.2",
+    "vitepress": "^1.6.4"
+  },
+  "private": true
+}

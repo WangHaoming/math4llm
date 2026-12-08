@@ -5,56 +5,82 @@
 ## 项目目标
 
 **math4llm** 是一个数学可视化合集:用交互式图形界面帮助理解各种数学概念。
-每个数学概念是一个独立的小 demo,用户通过拖动、调参等交互,直观看到公式背后的
-几何意义或物理意义。
+每个数学概念是一个独立的小 demo,配一篇讲解文章;用户通过拖动、调参等交互,
+直观看到公式背后的几何意义或物理意义。全站用 **VitePress** 生成博客,部署在
+GitHub Pages:<https://wanghaoming.github.io/math4llm/>。
 
-已规划/进行中的 demo:
-- ✅ 向量加法 · 点积(`demos/dot-product/`)
-- ✅ 回归 · 最小二乘法(`demos/least-squares/`)
-- ✅ 正交投影 · 最小二乘的几何本质(`demos/orthogonal-projection/`)
+已规划/进行中的 demo(`<name>` 同时是文章目录名和 demo 目录名):
+- ✅ 什么是神经网络(`what-is-nn`)
+- ✅ 向量加法 · 点积(`dot-product`)
+- ✅ 回归 · 最小二乘法(`least-squares`)
+- ✅ 正交投影 · 最小二乘的几何本质(`orthogonal-projection`)
+- ✅ 神经网络 · 用最小二乘训练(`nn-least-squares`,数据复用 `demos/what-is-nn/mnist_data.js`)
 - ⏳ 微分 · 导数
 - (后续持续增加)
 
 ## 技术栈与运行方式
 
-- **p5.js**:画布、动画、交互(用「全局模式」)。
-- **KaTeX**:渲染数学公式。
-- 第三方库走 CDN;**无构建步骤**,双击 `index.html` 即可运行。
-- 需本地服务器时:`python3 -m http.server 8000`。
-- 不要引入打包器 / ES module / 框架,除非项目明显需要且用户同意。
+- **文章 / 站点**:VitePress(`docs/` 为源目录),公式用 `$...$` / `$$...$$`,
+  构建时由 markdown-it-mathjax3 渲染。
+- **demo**:p5.js(「全局模式」)+ KaTeX,第三方库走 CDN;demo 本身是纯静态页面,
+  **无构建步骤**,不经过 VitePress 处理,原样拷贝到站点。
+- 本地预览站点:`npm install` 后 `npm run docs:dev`;构建:`npm run docs:build`。
+- 单独调某个 demo 也可在 `docs/public/` 下起 `python3 -m http.server 8000`。
+- demo 里不要引入打包器 / ES module / 框架,除非项目明显需要且用户同意。
+- 推送到 `main` 后,`.github/workflows/deploy.yml` 自动构建并发布到 GitHub Pages。
 
 ## 目录结构
 
 ```
 math4llm/
-├── index.html              # 首页:所有 demo 的导航卡片
-├── README.md               # 面向开发者的项目说明
-├── AGENTS.md               # 本文件
-├── shared/                 # 公共层,所有 demo 复用
-│   ├── style.css           # 全局样式(首页卡片 + demo 面板)
-│   ├── math-canvas.js      # MathViz:网格/坐标轴/坐标变换/箭头/可拖拽端点
-│   └── katex-setup.js      # KatexSetup():渲染页面 LaTeX
-└── demos/<demo-name>/
-    ├── index.html
-    ├── sketch.js
-    └── README.md
+├── README.md / project.md      # 面向开发者的项目说明
+├── AGENTS.md                   # 本文件(CLAUDE.md 为给 Claude Code 的同内容副本)
+├── package.json                # VitePress 依赖与 docs:* 脚本
+├── .github/workflows/deploy.yml
+└── docs/                       # VitePress 源目录
+    ├── .vitepress/
+    │   ├── config.mts          # 站点配置:导航、侧边栏(文章顺序)、搜索等
+    │   └── theme/              # 默认主题扩展:DemoFrame 组件、custom.css
+    ├── index.md                # 首页(hero + 文章卡片)
+    ├── posts/
+    │   ├── index.md            # 全部文章列表 + 阅读顺序
+    │   └── <name>/
+    │       ├── index.md        # 文章:用法 + 几何/物理意义
+    │       ├── *.png / *.svg   # 文章配图(及其出图脚本)
+    │       └── todo.md 等      # 草稿,不参与建站(见 config.mts 的 srcExclude)
+    └── public/                 # 原样拷贝到站点根目录
+        ├── shared/             # demo 公共层
+        │   ├── style.css       # demo 面板样式
+        │   ├── math-canvas.js  # MathViz:网格/坐标轴/坐标变换/箭头/可拖拽端点
+        │   └── katex-setup.js  # KatexSetup():渲染页面 LaTeX
+        └── demos/<name>/       # demo 本体,线上地址 /math4llm/demos/<name>/index.html
+            ├── index.html
+            └── sketch.js
 ```
 
 ## 硬性约定(每次新建/修改 demo 都要遵守)
 
-1. **每个 demo 目录必须有自己的 `README.md`,且只能有这一个说明(讲解)文档**
-   ——不要另建 `basic.md` 等平行文档,讲解一律并入 `README.md`。内容包含:
+1. **每个 demo 对应一篇文章 `docs/posts/<name>/index.md`,且只能有这一个说明(讲解)文档**
+   ——不要另建 `basic.md` 等平行文档,讲解一律并入这篇文章。内容包含:
    - 该 demo **如何使用**(怎么交互、各开关/控件的作用)。
    - **详细讲解该 demo 所演示数学概念的几何意义或物理意义**(这是本项目核心价值,
      务必讲透,可配合"试试这几种情形"引导用户观察)。
-2. 通用绘图能力(网格、坐标轴、坐标变换、箭头、可拖拽端点)一律复用 `shared/math-canvas.js`
-   里的 `MathViz`,不要在各 demo 里重复实现。新增的通用能力应加进公共层。
+   文章开头用 `<DemoFrame name="<name>" title="..." />` 嵌入 demo
+   (长卷式整页 demo 加 `:embed="false"`,只显示入口卡片;`:height` 可调高度)。
+   frontmatter 写一句 `description`。
+2. 通用绘图能力(网格、坐标轴、坐标变换、箭头、可拖拽端点)一律复用
+   `docs/public/shared/math-canvas.js` 里的 `MathViz`,不要在各 demo 里重复实现。
+   新增的通用能力应加进公共层。
 3. 坐标约定:数学坐标系 **y 轴朝上,原点在画布中心**。
-4. 新增 demo 后,在首页 `index.html` 把对应卡片从 `class="card soon"`(占位)
-   改为 `class="card" href="demos/<name>/index.html"`(激活)。
-5. 配色、面板布局沿用 `shared/style.css` 既有风格,保持各 demo 视觉一致。
-6. 代码注释用中文,风格与现有文件保持一致。
-7. **文档里的字符画(ASCII art)对齐部分只用纯 ASCII 字符**(`/ | \ - + * . < > ^ =` 等);
+4. 文章之间互链用相对路径(如 `[最小二乘](../least-squares/)`),不要写死
+   `https://wanghaoming.github.io/...`;指向源码用 GitHub 仓库链接。
+   VitePress 会检查死链,`npm run docs:build` 必须通过。
+5. 新增 demo 后,同步三处:`docs/.vitepress/config.mts` 的 `posts` 数组(侧边栏 /
+   上一篇下一篇顺序)、首页 `docs/index.md` 的 `features`(把"规划中"卡片换成带
+   `link` 的正式卡片)、`docs/posts/index.md` 的文章表格。
+6. demo 配色、面板布局沿用 `docs/public/shared/style.css` 既有风格,保持各 demo 视觉一致。
+7. 代码注释用中文,风格与现有文件保持一致。
+8. **文档里的字符画(ASCII art)对齐部分只用纯 ASCII 字符**(`/ | \ - + * . < > ^ =` 等);
    中文、希腊字母、°、·、全角制表符(╱│─┆●┴▶←)等"宽度不定"字符只能放在
    **行尾标注区**(其后不再有需要对齐的字符)或图外独立行——不同平台的等宽
    字体对这类字符按半角/全角处理不一,行中混排必然错位。需要多列中文对照时
@@ -62,9 +88,10 @@ math4llm/
 
 ## 添加新 demo 的步骤
 
-1. 新建 `demos/<name>/`,复制 `demos/dot-product/` 作为模板。
-2. 改 `index.html` 标题与面板,写 `sketch.js`(基于 `MathViz`)。
-3. 写 `README.md`(用法 + 几何/物理意义)。
-4. 在首页激活对应卡片。
+1. 新建 `docs/public/demos/<name>/`,复制 `docs/public/demos/dot-product/` 作为模板;
+   改 `index.html` 标题与面板,写 `sketch.js`(基于 `MathViz`)。
+2. 新建 `docs/posts/<name>/index.md`(用法 + 几何/物理意义),开头嵌入 `<DemoFrame>`。
+3. 按约定 5 把文章挂到侧边栏、首页和文章列表。
+4. `npm run docs:build` 确认无死链、公式正常。
 
-参考实现:`demos/dot-product/`(代码 + README 都可作为范例)。
+参考实现:`docs/public/demos/dot-product/` + `docs/posts/dot-product/index.md`。
