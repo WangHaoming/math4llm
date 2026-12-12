@@ -1,0 +1,47 @@
+.mini {
+  max-width: 760px;
+  margin: auto;
+  padding: 10px;
+  font-size: 14px;
+}
+
+.mini .canvas-holder {
+  width: 100%;
+  min-width: 0;
+  height: 224px;
+}
+
+.mini[data-mode="cosine"] .canvas-holder { height: 198px; }
+.mini-panel { display: grid; gap: 6px; padding: 8px 2px 0; }
+.toolbar, .buttons, .readings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.toolbar { justify-content: space-between; }
+
+.mini .btn { padding: 4px 9px; }
+.mini .btn[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.mini [hidden] { display: none; }
+
+.angle { display: grid; flex: 1 1 120px; gap: 4px; }
+.angle input { width: 100%; margin: 0; }
+
+.equations {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 4px 14px;
+}
+.equations output { display: block; }
+.label { font-size: 12px; color: var(--muted); }
+
+@media (max-width: 420px) {
+  .mini { padding: 8px; }
+  .mini .canvas-holder { height: 206px; }
+  .mini[data-mode="cosine"] .canvas-holder { height: 184px; }
+}

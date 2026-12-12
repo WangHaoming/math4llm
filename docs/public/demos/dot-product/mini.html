@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>向量加法 · 点积</title>
+  <link rel="stylesheet" href="../../shared/style.css" />
+  <link rel="stylesheet" href="mini.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/p5@1.9.4/lib/p5.min.js"></script>
+  <script defer src="../../shared/demo-theme.js"></script>
+  <script defer src="../../shared/math-canvas.js?v=light-canvas-2"></script>
+  <script defer src="vector-tools.js"></script>
+  <script defer src="mini.js"></script>
+</head>
+<body>
+  <main class="mini">
+    <div class="canvas-holder" id="canvas-holder"></div>
+    <section class="mini-panel" id="controls"></section>
+    <noscript>请启用 JavaScript 后使用交互演示。</noscript>
+  </main>
+
+  <template id="sum">
+    <div class="toolbar">
+      <button type="button" class="btn" id="reset">恢复示例</button>
+      <output class="val" id="sum-equation"></output>
+    </div>
+  </template>
+
+  <template id="cosine">
+    <div class="toolbar">
+      <label class="angle" for="angle">
+        <span>角度 <output class="val" id="angle-value"></output></span>
+        <input id="angle" type="range" min="0" max="180" value="60" />
+      </label>
+      <div class="buttons" role="group" aria-label="角度预设">
+        <button type="button" class="btn" data-angle="0">0°</button>
+        <button type="button" class="btn" data-angle="90">90°</button>
+        <button type="button" class="btn" data-angle="180">180°</button>
+      </div>
+    </div>
+    <output class="val proj" id="cosine-value"></output>
+  </template>
+
+  <template id="projection">
+    <div class="toolbar">
+      <button type="button" class="btn" id="reset">恢复示例</button>
+      <div class="readings">
+        <output class="val" id="angle-value"></output>
+        <output class="val proj" id="projection-value"></output>
+      </div>
+    </div>
+  </template>
+
+  <template id="rotation">
+    <div class="toolbar">
+      <button type="button" class="btn primary" id="play">播放旋转</button>
+      <output class="val" id="dot-value"></output>
+    </div>
+    <div class="equations">
+      <div><span class="label">旋转前</span><output class="val" id="before"></output></div>
+      <div><span class="label" id="rotation-stage">当前</span><output class="val" id="after"></output></div>
+    </div>
+  </template>
+
+  <template id="compare">
+    <div class="buttons">
+      <button type="button" class="btn" id="double" aria-pressed="false">蓝箭头加倍</button>
+      <button type="button" class="btn" id="sign" aria-pressed="false">点积正负</button>
+      <div class="buttons" id="sign-angles" role="group" aria-label="红箭头方向" hidden>
+        <button type="button" class="btn" data-angle="0">朝右</button>
+        <button type="button" class="btn" data-angle="90">朝上</button>
+        <button type="button" class="btn" data-angle="180">朝左</button>
+      </div>
+    </div>
+    <div class="equations">
+      <div><span class="label">坐标乘加</span><output class="val" id="coordinates"></output></div>
+      <div><span class="label">投影 × 蓝箭头长度</span><output class="val proj" id="projection-equation"></output></div>
+    </div>
+  </template>
+</body>
+</html>
