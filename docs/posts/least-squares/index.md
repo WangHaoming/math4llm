@@ -14,7 +14,7 @@ description: 拖散点、调直线,同屏对比平方误差(L2)与绝对值误�
 
 ## 先打开 demo
 
-<DemoFrame name="least-squares" title="最小二乘 vs 最小绝对偏差" />
+<DemoFrame name="least-squares" title="最小二乘 vs 最小绝对偏差" :embed="false"/>
 
 
 画布上是一批**红色散点**和一条**蓝色直线**(由两个蓝色端点定义);右侧面板实时显示

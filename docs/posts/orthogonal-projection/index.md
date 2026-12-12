@@ -11,7 +11,7 @@ description: 三维场景里拖 k、b:预测点在模型平面上滑动,残差�
 这个 demo 把视角换到一个更高维、更抽象但也更本质的空间——
 "所有可能预测结果"组成的空间——把"投影"这件事直接画出来。
 
-<DemoFrame name="orthogonal-projection" title="正交投影 · 最小二乘的几何本质" :height="760" />
+<DemoFrame name="orthogonal-projection" title="正交投影 · 最小二乘的几何本质" :embed="false" />
 
 ## 如何使用
 
