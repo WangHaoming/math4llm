@@ -6,11 +6,11 @@ import { computed } from 'vue'
 import { withBase } from 'vitepress'
 
 const props = withDefaults(
-  defineProps<{ name: string; title?: string; height?: number; embed?: boolean }>(),
-  { title: '交互 demo', height: 720, embed: true },
+  defineProps<{ name: string; entry?: string; title?: string; height?: number; embed?: boolean }>(),
+  { entry: 'index.html', title: '交互 demo', height: 720, embed: true },
 )
 
-const src = computed(() => withBase(`/demos/${props.name}/index.html`))
+const src = computed(() => withBase(`/demos/${props.name}/${props.entry}`))
 </script>
 
 <template>

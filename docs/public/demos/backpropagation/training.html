@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>反向传播：多轮训练对比</title>
+  <link rel="stylesheet" href="../../shared/style.css" />
+  <link rel="stylesheet" href="theme.css" />
+  <link rel="stylesheet" href="training.css" />
+  <script defer src="../../shared/math-canvas.js?v=training-2"></script>
+  <script defer src="training.js"></script>
+</head>
+<body>
+  <main class="demo training-demo">
+    <section class="panel" aria-labelledby="title">
+      <h1 id="title">从同一个起点开始训练</h1>
+      <p class="sub">初始隐藏状态 h = 2，学习率 0.1，三个输出的目标都是 1。</p>
+
+      <div class="settings">
+        <label for="middle-weight">第二条连接权重
+          <select id="middle-weight">
+            <option value="0.9">0.9（主例）</option>
+            <option value="0.7">0.7（持平）</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="include-l2" /> 加入 L2 对照</label>
+      </div>
+
+      <figure class="plot">
+        <figcaption>总绝对误差（越低越好）</figcaption>
+        <canvas id="loss-chart" width="650" height="225" aria-hidden="true"></canvas>
+        <div class="x-label">已训练轮数</div>
+      </figure>
+
+      <div class="timeline">
+        <label for="round">查看轮次 <output for="round" id="round-number" class="val">2 / 40</output></label>
+        <input id="round" type="range" min="0" max="40" value="2" />
+        <div class="playback">
+          <button class="secondary" type="button" id="reset-round">回到起点</button>
+          <button class="secondary" type="button" id="next-round">前进一轮</button>
+          <button type="button" id="play">播放</button>
+        </div>
+      </div>
+
+      <div class="result-cards" id="results"></div>
+      <template id="result-card">
+        <section class="result-card">
+          <h2 class="method"></h2>
+          <div class="loss val"></div>
+          <div class="state"></div>
+          <div class="outputs"></div>
+        </section>
+      </template>
+    </section>
+  </main>
+</body>
+</html>

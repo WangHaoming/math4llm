@@ -42,6 +42,11 @@ features:
     details: 投票层用正规方程一步算出,第一层仍要下山;再看平方误差为什么不适合分类。
     link: /posts/nn-least-squares/
     linkText: 神经网络
+  - icon: 🔄
+    title: 反向传播
+    details: 拖动隐藏状态，看三条连接怎样改变总误差，再对比多轮除法反推与乘法反传。
+    link: /posts/backpropagation/
+    linkText: 神经网络
   - icon: ⏳
     title: 微分 · 导数(规划中)
     details: 割线逼近切线,看导数作为瞬时变化率的含义。

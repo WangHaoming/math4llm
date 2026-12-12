@@ -7,6 +7,14 @@
 //
 // 用法见 demos/dot-product/sketch.js。
 
+// 旧版页面可能没加载独立配色脚本，画布也要能直接画出来。
+function mathCanvasPalette() {
+  return typeof demoPalette !== 'undefined' ? demoPalette : {
+    bg: '#ffffff', ink: '#191d20', muted: '#5e666e', grid: '#d7dce1', axis: '#68737e',
+    accent: '#255ed6', red: '#c13542', green: '#147a46', yellow: '#906100', purple: '#704bb9',
+  };
+}
+
 function MathViz(opts = {}) {
   let w = opts.w || opts.size || 560;  // 画布宽(像素;不传 w/h 则沿用 size 正方形)
   let h = opts.h || opts.size || 560;  // 画布高(像素)
@@ -140,3 +148,45 @@ function MathViz(opts = {}) {
   };
   return api;
 }
+
+// 用画布的实际显示宽度绘图，让手机上的刻度和标签仍按 CSS 像素显示。
+function prepareDemoChart(canvas, minHeight = 170) {
+  if (!canvas.dataset.aspect) canvas.dataset.aspect = canvas.height / canvas.width;
+  const W = Math.max(1, canvas.clientWidth);
+  const H = Math.max(minHeight, Math.round(W * Number(canvas.dataset.aspect)));
+  const ratio = window.devicePixelRatio || 1;
+  canvas.style.height = `${H + canvas.offsetHeight - canvas.clientHeight}px`;
+  const pixelWidth = Math.round(W * ratio), pixelHeight = Math.round(H * ratio);
+  if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+  if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctx.fillStyle = mathCanvasPalette().bg;
+  ctx.fillRect(0, 0, W, H);
+  return { ctx, W, H };
+}
+
+// 原生 Canvas 折线图的坐标轴与刻度。刻度值使用调用方的实际数据单位。
+MathViz.chartAxes = function (ctx, bounds, xTicks, yTicks, formatY = String) {
+  const { left, right, top, bottom } = bounds;
+  const xMin = xTicks[0], xMax = xTicks[xTicks.length - 1];
+  const yMin = yTicks[0], yMax = yTicks[yTicks.length - 1];
+  const x = value => left + (value - xMin) / (xMax - xMin) * (right - left);
+  const y = value => bottom - (value - yMin) / (yMax - yMin) * (bottom - top);
+  const palette = mathCanvasPalette();
+
+  ctx.save();
+  ctx.font = '11px sans-serif';
+  ctx.fillStyle = palette.muted;
+  ctx.textAlign = 'right';
+  for (const tick of yTicks) {
+    const py = y(tick);
+    ctx.strokeStyle = tick === yMin ? palette.axis : palette.grid;
+    ctx.beginPath(); ctx.moveTo(left, py); ctx.lineTo(right, py); ctx.stroke();
+    ctx.fillText(formatY(tick), left - 6, py + 4);
+  }
+  ctx.textAlign = 'center';
+  for (const tick of xTicks) ctx.fillText(tick, x(tick), bottom + 18);
+  ctx.restore();
+  return { x, y };
+};

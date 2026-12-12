@@ -9,6 +9,7 @@ const posts = [
   { text: '最小二乘 vs 最小绝对偏差', link: '/posts/least-squares/' },
   { text: '正交投影 · 最小二乘的几何本质', link: '/posts/orthogonal-projection/' },
   { text: '用最小二乘训练神经网络', link: '/posts/nn-least-squares/' },
+  { text: '反向传播', link: '/posts/backpropagation/' },
 ]
 
 // https://vitepress.dev/reference/site-config
@@ -29,6 +30,17 @@ export default defineConfig({
   markdown: {
     math: true, // $...$ / $$...$$ 由 markdown-it-mathjax3 在构建时渲染
     lineNumbers: false,
+    config(md) {
+      // Mermaid 图交给客户端组件绘制，其余代码块沿用默认渲染。
+      const fence = md.renderer.rules.fence!
+      md.renderer.rules.fence = (tokens, idx, options, env, self) => {
+        if (tokens[idx].info.trim() === 'mermaid') {
+          const code = md.utils.escapeHtml(JSON.stringify(tokens[idx].content))
+          return `<MermaidDiagram :code="${code}" />\n`
+        }
+        return fence(tokens, idx, options, env, self)
+      }
+    },
   },
 
   themeConfig: {
