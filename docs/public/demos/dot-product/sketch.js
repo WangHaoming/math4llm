@@ -3,12 +3,6 @@ const COL = {};
 let proofT = 0;
 let fitScaleExample = false;
 
-const EXAMPLES = {
-  'example-sign': { a: [1, 0], b: [2, 0] },
-  'example-base': { a: [2, 1], b: [3, 4] },
-  'example-double': { a: [2, 1], b: [6, 8] },
-};
-
 function holderSize() {
   const el = document.getElementById('canvas-holder');
   return { w: Math.max(1, el.clientWidth), h: Math.max(1, el.clientHeight) };
@@ -94,7 +88,7 @@ function draw() {
 
     if (showProjection) {
       const foot = b.copy().normalize().mult(measures.projection * viz.unit);
-      drawProjection(origin, a, foot, measures.projection);
+      drawProjection(viz, a, foot, measures.projection, COL);
     }
   }
 
@@ -105,37 +99,8 @@ function draw() {
   updatePanel(aUnits, bUnits, measures);
 }
 
-function measure(a, b) {
-  const dot = a.x * b.x + a.y * b.y;
-  const lengthA = Math.hypot(a.x, a.y), lengthB = Math.hypot(b.x, b.y);
-  const cosine = lengthA && lengthB ? Math.max(-1, Math.min(1, dot / (lengthA * lengthB))) : null;
-  return { dot, lengthB, cosine, projection: lengthB ? dot / lengthB : null };
-}
-
 function drawVector(origin, tip, col) {
   if (tip.magSq() > 0) viz.arrow(origin, tip, col);
-}
-
-function drawProjection(origin, tip, foot, projection) {
-  viz.dashedLine(tip, foot, COL.ink, 170);
-  if (foot.mag() >= 12) {
-    viz.arrow(origin, foot, COL.proj, 5);
-  } else {
-    const point = viz.toScreen(foot);
-    push();
-    noStroke();
-    fill(COL.proj);
-    circle(point.x, point.y, 8);
-    pop();
-  }
-  const label = `p = ${numberText(projection)}`;
-  if (foot.magSq() < 1e-12) {
-    viz.label(foot, label, COL.proj, 25, 24);
-    return;
-  }
-  const direction = foot.copy().normalize();
-  const side = foot.x * tip.y - foot.y * tip.x > 0 ? -1 : 1;
-  viz.label(foot.copy().mult(0.5), label, COL.proj, -direction.y * side * 24, -direction.x * side * 24);
 }
 
 function drawRotation(origin, a, b, { projection, cosine }, showProjection) {
@@ -149,7 +114,7 @@ function drawRotation(origin, a, b, { projection, cosine }, showProjection) {
   drawVector(origin, ar, COL.a);
 
   if (proofT < 1) return;
-  if (showProjection) drawProjection(origin, ar, viz.fromUnits(projection, 0), projection);
+  if (showProjection) drawProjection(viz, ar, viz.fromUnits(projection, 0), projection, COL);
 
   if (cosine === null) return;
   const angleA = Math.atan2(ar.y, ar.x);
@@ -193,21 +158,6 @@ function updatePanel(a, b, { dot, lengthB, cosine, projection }) {
   set('dot-by-projection', projection === null ? '蓝箭头长度为 0，投影读数未定义。' : productText(projection, lengthB, dot));
 }
 
-function dotText(a, b, dot) {
-  const [ax, ay, bx, by] = [a.x, a.y, b.x, b.y].map(rounded);
-  return `${factor(ax)} × ${factor(bx)} + ${factor(ay)} × ${factor(by)} ${relation(ax * bx + ay * by, dot)} ${numberText(dot)}`;
-}
-
-function productText(a, b, dot) {
-  const first = rounded(a), second = rounded(b);
-  return `${factor(first)} × ${factor(second)} ${relation(first * second, dot)} ${numberText(dot)}`;
-}
-
-const rounded = (value, digits = 2) => Number(value.toFixed(digits));
-const numberText = (value, digits) => String(rounded(value, digits));
-const pairText = (x, y) => `(${numberText(x)}, ${numberText(y)})`;
-const factor = value => value < 0 ? `(${value})` : String(value);
-const relation = (value, dot) => Math.abs(value - rounded(dot)) < 1e-9 ? '=' : '≈';
 const set = (id, text) => { document.getElementById(id).textContent = text; };
 const setHidden = (id, hidden) => { document.getElementById(id).hidden = hidden; };
 const checked = id => document.getElementById(id).checked;
