@@ -33,7 +33,7 @@ const PRESETS = [
 
 function holderSize() {
   const el = document.getElementById('canvas-holder');
-  return { w: Math.max(320, el.clientWidth), h: Math.max(320, el.clientHeight) };
+  return { w: Math.max(1, el.clientWidth), h: Math.max(1, el.clientHeight) };
 }
 
 function setup() {
@@ -68,7 +68,7 @@ function setup() {
 
   new ResizeObserver(() => {
     const s = holderSize();
-    if (s.w !== width || s.h !== height) { resizeCanvas(s.w, s.h); frameCamera(); }
+    if (s.w !== width || s.h !== height) { resizeCanvas(s.w, s.h, true); frameCamera(); }
   }).observe(document.getElementById('canvas-holder'));
 
   KatexSetup();
@@ -154,7 +154,10 @@ function frameCamera() {
   // 侧上方 ~55° 俯视(p5 的 y 轴朝下,"上方"是 -y);x 偏移只留一点点,
   // 偏多了整块"地面"会在画面里斜成对角带
   const eyeDir = createVector(0.15, -0.85, 0.58).normalize();
-  const d = Math.max(500, R * 2.2);   // p5 默认透视 fov = PI/3,2.2R 足够留边
+  // 窄画布限制的是横向视野,按宽高比退后取景。
+  const aspect = width / height;
+  const d = Math.max(500, R * 2.2) / Math.min(1, aspect);
+  perspective(PI / 3, aspect, 10, d + R * 4);
   const eye = p5.Vector.add(C, p5.Vector.mult(eyeDir, d));
   camera(eye.x, eye.y, eye.z, C.x, C.y, C.z, 0, 1, 0);
 }
@@ -175,7 +178,7 @@ function perpRatio(e) {
 }
 
 function draw() {
-  background(15, 17, 23);
+  background(demoPalette.bg);
   orbitControl(1, 1, 0.25);
 
   // 此刻还没做任何模型变换,uMVMatrix 就是纯视图矩阵——快照下来给标签投影用
@@ -206,26 +209,26 @@ function draw() {
   const showPath = document.getElementById('chkPath').checked;
   const corner = p5.Vector.mult(data.xVec, k);
   if (showPath) {
-    drawFatLine(createVector(0, 0, 0), corner, color(77, 171, 247, 150), 6);
-    drawFatLine(corner, yh, color(177, 151, 252, 150), 6);
+    drawFatLine(createVector(0, 0, 0), corner, demoColor('accent', 0.62), 6);
+    drawFatLine(corner, yh, demoColor('purple', 0.62), 6);
   }
 
   const O = createVector(0, 0, 0);
-  drawArrow(O, data.xVec, color(77, 171, 247), 3);     // x 方向:蓝
-  drawArrow(O, data.oneVec, color(177, 151, 252), 3);  // 1 方向:紫
-  drawArrow(O, data.yVec, color(255, 107, 107), 4);    // 真实值 y:红
+  drawArrow(O, data.xVec, demoPalette.accent, 3); // x 方向:蓝
+  drawArrow(O, data.oneVec, demoPalette.purple, 3); // 1 方向:紫
+  drawArrow(O, data.yVec, demoPalette.red, 4); // 真实值 y:红
 
   // 直角三角形:y—ŷ(斜边)、y—垂足(垂线,最短)、垂足—ŷ(平面内误差)。
   // 斜边永远比垂线长,这就是"最优预测 = 垂足"的几何理由。
   if (!nearFoot) {
-    drawTriangle(data.yVec, yh, data.yhatStar, color(255, 169, 77, 18));
-    drawDashedLine(data.yhatStar, yh, color(255, 169, 77, 220), 2.5, 9);   // 平面内误差:橙
+    drawTriangle(data.yVec, yh, data.yhatStar, demoColor('orange', 0.08));
+    drawDashedLine(data.yhatStar, yh, demoPalette.orange, 2.5, 9); // 平面内误差:橙
     drawRightAngle(data.yhatStar, data.yVec, yh);
   }
-  drawDashedLine(data.yVec, data.yhatStar, color(81, 207, 102, 230), 2.5, 9); // 垂线:绿
+  drawDashedLine(data.yVec, data.yhatStar, demoPalette.green, 2.5, 9); // 垂线:绿
 
-  drawWireDot(data.yhatStar, color(81, 207, 102), 9);  // 最优投影点(垂足):绿色线框球
-  drawDot(yh, color(255, 212, 59), 6);                 // 当前预测 ŷ:黄
+  drawWireDot(data.yhatStar, demoPalette.green, 9); // 最优投影点(垂足):绿色线框球
+  drawDot(yh, demoPalette.yellow, 6); // 当前预测 ŷ:黄
 
   push();
   const pf = P(yh), pt = P(data.yVec);
@@ -331,7 +334,7 @@ function drawRightAngle(foot, a, b) {
   const p2 = p5.Vector.add(p5.Vector.add(foot, u), v);
   const p3 = p5.Vector.add(foot, v);
   push();
-  stroke(230, 235, 245, 200); strokeWeight(1.5);
+  stroke(demoPalette.muted); strokeWeight(1.5);
   const q1 = P(p1), q2 = P(p2), q3 = P(p3);
   line(q1.x, q1.y, q1.z, q2.x, q2.y, q2.z);
   line(q2.x, q2.y, q2.z, q3.x, q3.y, q3.z);
@@ -370,7 +373,7 @@ function drawPlane() {
   const c01 = P(planePoint(-A, B));
 
   push();
-  noStroke(); fill(77, 171, 247, 32);
+  noStroke(); fill(demoColor('accent', 0.07));
   beginShape();
   vertex(c00.x, c00.y, c00.z); vertex(c10.x, c10.y, c10.z);
   vertex(c11.x, c11.y, c11.z); vertex(c01.x, c01.y, c01.z);
@@ -378,7 +381,7 @@ function drawPlane() {
   pop();
 
   push();
-  noFill(); stroke(77, 171, 247, 90); strokeWeight(1);
+  noFill(); stroke(demoColor('accent', 0.46)); strokeWeight(1);
   const stepsU = 10, stepsV = 6;
   for (let i = 0; i <= stepsU; i++) {
     const u = lerp(-A, A, i / stepsU);
@@ -396,7 +399,7 @@ function drawPlane() {
 // 三条穿过原点的淡灰参考线:三个坐标分别对应三个样本的 y 值(见轴端标签 y₁ y₂ y₃)
 function drawRefAxes() {
   push();
-  stroke(90, 96, 120, 130); strokeWeight(1);
+  stroke(demoPalette.axis); strokeWeight(1);
   const L = axisLen();
   [createVector(L, 0, 0), createVector(0, L, 0), createVector(0, 0, L)].forEach(d => {
     const p1 = P(d), p2 = P(p5.Vector.mult(d, -0.35));
@@ -408,7 +411,7 @@ function drawRefAxes() {
 function axisLen() { return Math.max(...data.ys) * 0.75; }
 
 function residualColor(t) {
-  return lerpColor(color(154, 160, 180), color(81, 207, 102), constrain(t, 0, 1));
+  return lerpColor(color(demoPalette.muted), color(demoPalette.green), constrain(t, 0, 1));
 }
 
 // ---- 场景内 HTML 标签:世界坐标 → 屏幕坐标,摆放 DOM 元素 ----
@@ -417,18 +420,18 @@ function residualColor(t) {
 function makeLabels() {
   const layer = document.getElementById('labelLayer');
   const defs = [
-    ['lY',    'y 真实值',   '#ff6b6b', false],
-    ['lYh',   'ŷ 当前预测', '#ffd43b', false],
-    ['lFoot', '垂足 ŷ*(最优)', '#51cf66', false],
-    ['lX',    'x',          '#4dabf7', false],
-    ['lOne',  '1',          '#b197fc', false],
-    ['lPlane','模型平面',   'rgba(120,178,235,.8)', true],
-    ['lE',    'e 残差',     '#9aa0b4', false],
-    ['lKx',   'k·x',        'rgba(77,171,247,.9)', true],
-    ['lB1',   'b·1',        'rgba(177,151,252,.9)', true],
-    ['lA1',   'y₁',         '#6a7086', true],
-    ['lA2',   'y₂',         '#6a7086', true],
-    ['lA3',   'y₃',         '#6a7086', true],
+    ['lY',    'y 真实值',   demoPalette.red, false],
+    ['lYh',   'ŷ 当前预测', demoPalette.yellow, false],
+    ['lFoot', 'ŷ* 垂足', demoPalette.green, false],
+    ['lX',    'x',          demoPalette.accent, false],
+    ['lOne',  '1',          demoPalette.purple, false],
+    ['lPlane','模型平面',   demoPalette.accent, true],
+    ['lE',    'e 残差',     demoPalette.muted, false],
+    ['lKx',   'k·x',        demoPalette.accent, true],
+    ['lB1',   'b·1',        demoPalette.purple, true],
+    ['lA1',   'y₁',         demoPalette.muted, true],
+    ['lA2',   'y₂',         demoPalette.muted, true],
+    ['lA3',   'y₃',         demoPalette.muted, true],
   ];
   for (const [id, txt, col, small] of defs) {
     const el = document.createElement('div');
@@ -460,7 +463,7 @@ function xform4(m, x, y, z, w) {
   ];
 }
 
-function placeLabel(el, v, below) {
+function placeLabel(el, v, below, offsetY = 0) {
   const s = v ? worldToScreen(v) : null;
   const pad = 30;
   if (!s || s.x < -pad || s.x > width + pad || s.y < -pad || s.y > height + pad) {
@@ -469,13 +472,14 @@ function placeLabel(el, v, below) {
   }
   el.style.display = 'block';
   el.style.left = s.x + 'px';
-  el.style.top = s.y + 'px';
+  el.style.top = s.y + offsetY + 'px';
   // 默认标签放在点的上方;below=true 放到下方,避免和相邻标签叠在一起
   el.style.transform = below ? 'translate(-50%, 45%)' : 'translate(-50%, -130%)';
 }
 
 function updateLabels(k, b, yh, e, t, corner, showPath, nearFoot) {
   const L = axisLen();
+  const compact = width < 400;
   placeLabel(labels.lY, data.yVec);
   placeLabel(labels.lYh, yh);
   placeLabel(labels.lFoot, data.yhatStar, true);
@@ -485,7 +489,7 @@ function updateLabels(k, b, yh, e, t, corner, showPath, nearFoot) {
   labels.lE.style.color = residualColor(t).toString();
   // 残差很短时(接近最优)不标,免得和 y、垂足的标签挤在一起
   const eMid = p5.Vector.lerp(yh, data.yVec, 0.5);
-  placeLabel(labels.lE, e.mag() > 0.8 ? eMid : null);
+  placeLabel(labels.lE, e.mag() > 0.8 ? eMid : null, compact, compact ? 20 : 0);
   // 合成路径的两段中点标签,只在路径可见且线段足够长时显示
   placeLabel(labels.lKx, showPath && corner.mag() > 0.6 ? p5.Vector.mult(corner, 0.5) : null, true);
   placeLabel(labels.lB1, showPath && Math.abs(b) > 0.35 ? p5.Vector.lerp(corner, yh, 0.5) : null, true);
@@ -511,14 +515,14 @@ function drawInset(k, b) {
   g.clearRect(0, 0, W, H);
 
   // 坐标轴
-  g.strokeStyle = '#2a2e3e'; g.lineWidth = 1;
+  g.strokeStyle = demoPalette.axis; g.lineWidth = 1;
   g.beginPath();
   g.moveTo(mx(x0), my(0)); g.lineTo(mx(x1), my(0));
   g.moveTo(mx(0), my(yLo)); g.lineTo(mx(0), my(yHi));
   g.stroke();
 
   // 最优直线(绿色虚线)——它对应 3D 里的绿色垂足
-  g.strokeStyle = 'rgba(81,207,102,.85)'; g.lineWidth = 1.5;
+  g.strokeStyle = demoPalette.green; g.lineWidth = 1.5;
   g.setLineDash([4, 3]);
   g.beginPath();
   g.moveTo(mx(x0), my(data.kStar * x0 + data.bStar));
@@ -527,7 +531,7 @@ function drawInset(k, b) {
   g.setLineDash([]);
 
   // 残差竖线(灰)——每一根的平方加起来就是 3D 里残差线段长度的平方
-  g.strokeStyle = 'rgba(154,160,180,.8)'; g.lineWidth = 1.5;
+  g.strokeStyle = demoPalette.axis; g.lineWidth = 1.5;
   for (const [px, py] of data.points) {
     g.beginPath();
     g.moveTo(mx(px), my(py)); g.lineTo(mx(px), my(k * px + b));
@@ -535,13 +539,13 @@ function drawInset(k, b) {
   }
 
   // 当前直线(黄色)——它对应 3D 里的黄色预测点 ŷ
-  g.strokeStyle = '#ffd43b'; g.lineWidth = 2;
+  g.strokeStyle = demoPalette.yellow; g.lineWidth = 2;
   g.beginPath();
   g.moveTo(mx(x0), my(k * x0 + b)); g.lineTo(mx(x1), my(k * x1 + b));
   g.stroke();
 
   // 数据点(红)
-  g.fillStyle = '#ff6b6b';
+  g.fillStyle = demoPalette.red;
   for (const [px, py] of data.points) {
     g.beginPath(); g.arc(mx(px), my(py), 3.5, 0, Math.PI * 2); g.fill();
   }

@@ -30,40 +30,59 @@ const MAX_PTS = 15;
 // 画布尺寸 = 容器 #canvas-holder 的实际大小(随窗口伸缩)
 function holderSize() {
   const el = document.getElementById('canvas-holder');
-  return { w: Math.max(320, el.clientWidth), h: Math.max(320, el.clientHeight) };
+  return { w: Math.max(1, el.clientWidth), h: Math.max(1, el.clientHeight) };
+}
+
+function gridUnit(w, h) {
+  return Math.max(1, Math.min(40, (w - 32) / 14, (h - 32) / 10));
 }
 
 function setup() {
+  if (typeof MathViz !== 'function') {
+    showPlotError();
+    noLoop();
+    return;
+  }
   const { w, h } = holderSize();
   const c = createCanvas(w, h);
   c.parent('canvas-holder');
-
-  COL.pt = color(255, 107, 107);      // 散点(红)
-  COL.line = color(77, 171, 247);     // 当前直线(蓝)
-  COL.best = color(81, 207, 102);     // L2 最小二乘参考线(绿)
-  COL.bestL1 = color(177, 151, 252);  // L1 最小绝对偏差参考线(紫)
-  COL.sq = color(255, 212, 59);       // 残差平方(黄)
-  COL.white = color(255);
 
   resetData();
 
   // 画布跟随容器尺寸(原点保持居中)
   new ResizeObserver(() => {
     const s = holderSize();
-    if (s.w !== width || s.h !== height) { resizeCanvas(s.w, s.h); viz.resize(s.w, s.h); }
+    if (s.w !== width || s.h !== height) {
+      resizeCanvas(s.w, s.h, true);
+      viz.resize(s.w, s.h, gridUnit(s.w, s.h));
+    }
   }).observe(document.getElementById('canvas-holder'));
 
   document.getElementById('btn-fit-l2').addEventListener('click', () => doStep('L2'));
   document.getElementById('btn-fit-l1').addEventListener('click', () => doStep('L1'));
   document.getElementById('btn-reset').addEventListener('click', resetData);
+}
 
-  KatexSetup();
+function showPlotError() {
+  const status = document.getElementById('plot-status');
+  status.textContent = '图形组件未能加载，请刷新页面重试。';
+  status.hidden = false;
 }
 
 // 重建 MathViz 与所有端点,恢复初始散点和直线
 function resetData() {
   resetStep();
-  viz = MathViz({ w: width, h: height, unit: 40 });
+  viz = MathViz({ w: width, h: height, unit: gridUnit(width, height) });
+  const palette = viz.palette;
+  COL.pt = color(palette.red);       // 散点(红)
+  COL.line = color(palette.accent);  // 当前直线(蓝)
+  COL.best = color(palette.green);   // L2 最小二乘参考线(绿)
+  COL.bestL1 = color(palette.purple); // L1 最小绝对偏差参考线(紫)
+  COL.ink = color(palette.ink);
+  COL.squareFill = color(palette.yellow);
+  COL.squareFill.setAlpha(26);
+  COL.squareEdge = color(palette.yellow);
+  COL.squareEdge.setAlpha(184);
   ptNames = []; nextId = 0;
   for (const [x, y] of INIT_PTS) addPoint(x, y);
   viz.addHandle('L1', INIT_L1[0], INIT_L1[1], COL.line);
@@ -78,9 +97,9 @@ function addPoint(x, y) {
 }
 
 function draw() {
-  background(15, 17, 23);
+  if (!viz) return;
   viz.drawGrid();
-  viz.drawTicks();
+  viz.drawTicks(undefined, Math.ceil(24 / viz.unit));
 
   const pts = ptNames.map(n => viz.units(n));
   const best = bestFit(pts);
@@ -224,7 +243,7 @@ function drawFullLine(k_, b_, col, dashed) {
   const x1 = -width / 2, x2 = width / 2;                      // 数学像素
   const y1 = k_ * x1 + b_ * viz.unit, y2 = k_ * x2 + b_ * viz.unit;
   const from = createVector(x1, y1), to = createVector(x2, y2);
-  if (dashed) { viz.dashedLine(from, to, col, 160); return; }
+  if (dashed) { viz.dashedLine(from, to, col, 220); return; }
   const s = viz.toScreen(from), e = viz.toScreen(to);
   push(); stroke(col); strokeWeight(2.5); line(s.x, s.y, e.x, e.y); pop();
 }
@@ -232,7 +251,7 @@ function drawFullLine(k_, b_, col, dashed) {
 // 残差:点到直线的竖直虚线
 function drawResid(p) {
   const yhat = k * p.x + b;
-  viz.dashedLine(viz.fromUnits(p.x, p.y), viz.fromUnits(p.x, yhat), COL.white, 110);
+  viz.dashedLine(viz.fromUnits(p.x, p.y), viz.fromUnits(p.x, yhat), COL.ink, 170);
 }
 
 // 残差的平方:以残差为边长的正方形(向右侧展开),面积 = 该点对 SSE 的贡献
@@ -244,7 +263,7 @@ function drawSquare(p) {
   const s = viz.toScreen(viz.fromUnits(p.x, top));
   const side = r * viz.unit;
   push();
-  fill(255, 212, 59, 40); stroke(255, 212, 59, 120); strokeWeight(1);
+  fill(COL.squareFill); stroke(COL.squareEdge); strokeWeight(1);
   rect(s.x, s.y, side, side);
   pop();
 }
@@ -322,6 +341,7 @@ const signed = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(3);
 
 // ---- 交互:拖拽 / 点空白加点 / 双击删点 ----
 function mousePressed() {
+  if (!viz) return;
   viz.onPressed();
   if (viz.isDragging()) { resetStep(); return; }       // 用户接管,清空拟合进度
   if (mouseX < 0 || mouseX > width || mouseY < 0 || mouseY > height) return;
@@ -330,8 +350,8 @@ function mousePressed() {
   addPoint(Math.round(u.x * 2) / 2, Math.round(u.y * 2) / 2);   // 吸附到 0.5
   resetStep();
 }
-function mouseDragged() { viz.onDragged(); }
-function mouseReleased() { viz.onReleased(); }
+function mouseDragged() { viz?.onDragged(); }
+function mouseReleased() { viz?.onReleased(); }
 
 function doubleClicked() {
   if (ptNames.length <= 2) return;                     // 至少留两个点
@@ -345,4 +365,12 @@ function doubleClicked() {
       return;
     }
   }
+}
+
+// 主 CDN 未能加载 p5.js 时，尝试同一版本的另一个 CDN。
+if (typeof p5 === 'undefined') {
+  const fallback = document.createElement('script');
+  fallback.src = 'https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js';
+  fallback.addEventListener('error', showPlotError);
+  document.head.append(fallback);
 }

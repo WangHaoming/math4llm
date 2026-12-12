@@ -6,19 +6,22 @@
   <title>回归 · 最小二乘 vs 最小绝对偏差</title>
   <link rel="stylesheet" href="../../shared/style.css" />
 
-  <!-- 第三方库:p5.js + KaTeX(CDN) -->
+  <!-- 第三方库:p5.js(CDN)。右栏公式直接用 MathML 排版。 -->
   <script src="https://cdn.jsdelivr.net/npm/p5@1.9.4/lib/p5.min.js"></script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
-
-  <!-- 项目公共层 -->
-  <script src="../../shared/math-canvas.js"></script>
-  <script src="../../shared/katex-setup.js"></script>
+  <script src="../../shared/demo-theme.js"></script>
+  <script src="../../shared/math-canvas.js?v=light-canvas-3"></script>
+  <style>
+    .fit-objectives { display: grid; gap: 8px; }
+    .fit-objective { display: flex; align-items: center; gap: 8px; overflow-x: auto; }
+    .fit-objective math { flex: none; margin-inline: auto; }
+    .plot-status { text-align: center; color: var(--muted); margin: 20px; }
+  </style>
 </head>
 <body>
   <main class="demo">
-    <div class="canvas-holder" id="canvas-holder"></div>
+    <div class="canvas-holder" id="canvas-holder">
+      <p class="plot-status" id="plot-status" role="status" hidden></p>
+    </div>
 
     <section class="panel">
       <a class="back" href="../../index.html">← 返回合集</a>
@@ -30,9 +33,32 @@
       <div class="row"><span class="k proj">残差平方和 SSE</span><span class="val proj" id="sse">0</span></div>
       <div class="row"><span class="k lad">残差绝对值和 SAE</span><span class="val lad" id="vsae">0</span></div>
 
-      <div class="formula">
-        $$ \text{L2:}\ \min_{k,\,b}\ \sum_i \big(y_i - k x_i - b\big)^2 $$
-        $$ \text{L1:}\ \min_{k,\,b}\ \sum_i \big|\,y_i - k x_i - b\,\big| $$
+      <div class="formula fit-objectives">
+        <div class="fit-objective">
+          <strong class="sum">L2</strong>
+          <math display="block">
+            <munder><mo>min</mo><mrow><mi>k</mi><mo>,</mo><mi>b</mi></mrow></munder>
+            <munder><mo>∑</mo><mi>i</mi></munder>
+            <msup>
+              <mrow>
+                <mo>(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo>
+                <mi>k</mi><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mi>b</mi><mo>)</mo>
+              </mrow>
+              <mn>2</mn>
+            </msup>
+          </math>
+        </div>
+        <div class="fit-objective">
+          <strong class="lad">L1</strong>
+          <math display="block">
+            <munder><mo>min</mo><mrow><mi>k</mi><mo>,</mo><mi>b</mi></mrow></munder>
+            <munder><mo>∑</mo><mi>i</mi></munder>
+            <mrow>
+              <mo fence="true">|</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo>
+              <mi>k</mi><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mi>b</mi><mo fence="true">|</mo>
+            </mrow>
+          </math>
+        </div>
       </div>
 
       <div class="row"><span class="k sum">最小二乘 L2 · k*</span><span class="val sum" id="kbest">—</span></div>
@@ -67,6 +93,6 @@
     </section>
   </main>
 
-  <script src="sketch.js"></script>
+  <script src="sketch.js?v=light-canvas-3"></script>
 </body>
 </html>

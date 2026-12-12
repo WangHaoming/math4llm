@@ -4,79 +4,27 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>神经网络 · 用最小二乘训练</title>
+<link rel="stylesheet" href="../../shared/style.css">
 <style>
-/* ── 主题(与第一章 what-is-nn 相同的暗色变量)──────────────────────────────── */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-:root {
-  --bg:      #0d1117;
-  --panel:   #161b22;
-  --border:  #30363d;
-  --text:    #c9d1d9;
-  --dim:     #8b949e;
-  --accent:  #58a6ff;
-  --red:     #f85149;
-  --green:   #3fb950;
-  --yellow:  #d29922;
-  --orange:  #d2691e;
-}
-body {
-  background: var(--bg); color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  font-size: 15px; line-height: 1.8;
-}
 .mono { font-family: 'SF Mono', Consolas, monospace; }
 b.l2 { color: var(--green); }
 b.ce { color: var(--accent); }
 
-/* ── 页面骨架:单列居中,步骤卡片 ─────────────────────────────────────────── */
-.page { max-width: 860px; margin: 0 auto; padding: 40px 20px 80px; }
-.hero { text-align: center; margin-bottom: 48px; }
-.hero h1 { font-size: 30px; margin-bottom: 12px; }
-.hero p { color: var(--dim); font-size: 15px; }
-.step-card {
-  background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
-  padding: 28px 32px; margin-bottom: 36px;
-}
-.step-head { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
-.step-num {
-  width: 36px; height: 36px; min-width: 36px; border-radius: 50%;
-  background: var(--accent); color: #fff; font-weight: 700; font-size: 18px;
-  display: flex; align-items: center; justify-content: center;
-}
-.step-head h2 { font-size: 20px; }
-.step-card > p { margin-bottom: 14px; }
-.note { color: var(--dim); font-size: 13px; }
-
-.btn {
-  display: inline-block; padding: 9px 20px; border-radius: 8px;
-  border: 1px solid var(--border); background: #21262d; color: var(--text);
-  cursor: pointer; font-family: inherit; font-size: 15px; transition: background .15s;
-}
-.btn:hover { background: #30363d; }
-.btn.primary { background: #1f6feb; border-color: #388bfd; color: #fff; }
-.btn.primary:hover { background: #388bfd; }
-.btn:disabled { opacity: .45; cursor: default; }
-.btn.done { background: #1a3620; border-color: var(--green); color: var(--green); }
-.btn.small { padding: 3px 12px; font-size: 12px; }
 .controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 12px 0 16px; }
 
-.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
-.seg button { padding: 4px 12px; border: none; background: var(--bg); color: var(--dim); cursor: pointer; font-family: inherit; font-size: 13px; }
-.seg button.on { background: #1f6feb; color: #fff; }
-.seg button:disabled { opacity: .45; cursor: default; }
-.seg-label { color: var(--dim); font-size: 13px; margin-right: 6px; }
+.seg-label { color: var(--muted); font-size: 13px; margin-right: 6px; }
 
 canvas { image-rendering: pixelated; }
 .chart { display: block; width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; image-rendering: auto; }
-.chart-title { color: var(--dim); font-size: 13px; margin: 14px 0 6px; }
+.chart-title { color: var(--muted); font-size: 13px; margin: 14px 0 6px; }
 
 /* 一张卡片 + 它的残差图 */
 .card-row { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; margin: 12px 0; }
 .card-side { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 120px; }
 .card-side canvas.digit { width: 98px; height: 98px; border: 1px solid var(--border); border-radius: 6px; }
 .card-side .lab { font-size: 14px; text-align: center; line-height: 1.5; }
-.chart-side { flex: 1; min-width: 300px; }
-.readout { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 16px; font-size: 14px; margin-top: 10px; }
+.chart-side { flex: 1; min-width: min(300px, 100%); }
+.readout { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 16px; font-size: 14px; margin-top: 10px; }
 .readout .big { font-size: 20px; font-weight: 700; }
 .tag-model { display: inline-block; font-size: 12px; color: var(--yellow); border: 1px solid var(--yellow); border-radius: 10px; padding: 0 10px; margin-left: 6px; }
 
@@ -84,13 +32,13 @@ canvas { image-rendering: pixelated; }
 .equation { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; margin: 16px 0 6px; }
 .mat { text-align: center; }
 .mat canvas { border: 1px solid var(--border); border-radius: 3px; background: var(--bg); display: block; margin: 0 auto; }
-.mat .cap { font-size: 12px; color: var(--dim); margin-top: 4px; line-height: 1.4; }
+.mat .cap { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
 .mat .name { font-family: 'SF Mono', Consolas, monospace; font-size: 14px; }
-.op { font-size: 22px; color: var(--dim); }
+.op { font-size: 22px; color: var(--muted); }
 .formula { text-align: center; font-family: 'SF Mono', Consolas, monospace; font-size: 16px; margin: 6px 0 4px; }
 
 .lab-panel { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px 18px; margin: 18px 0 4px; }
-.lab-panel .lab-title { color: var(--text); font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.lab-panel .lab-title { color: var(--ink); font-size: 14px; font-weight: 600; margin-bottom: 6px; }
 .lab-row { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
 .zero-map { display: none; align-items: center; gap: 12px; margin-top: 10px; }
 .zero-map.show { display: flex; }
@@ -98,41 +46,43 @@ canvas { image-rendering: pixelated; }
 
 .msg { display: none; margin-top: 12px; padding: 10px 14px; border-radius: 8px; font-size: 14px; }
 .msg.show { display: block; }
-.msg.ok { border: 1px solid var(--green); color: var(--green); background: rgba(63,185,80,.08); }
-.msg.warn { border: 1px solid var(--yellow); color: var(--yellow); background: rgba(210,153,34,.08); }
+.msg.ok { border: 1px solid var(--green); color: var(--green); background: color-mix(in srgb, var(--green) 8%, var(--bg)); }
+.msg.warn { border: 1px solid var(--yellow); color: var(--yellow); background: color-mix(in srgb, var(--yellow) 8%, var(--bg)); }
 
 /* 下山区 */
 .train-stats { display: flex; gap: 28px; flex-wrap: wrap; margin: 4px 0 6px; }
-.stat .k { color: var(--dim); font-size: 13px; }
+.stat .k { color: var(--muted); font-size: 13px; }
 .stat .v { font-size: 28px; font-weight: 700; color: var(--accent); }
 .stat .v.green { color: var(--green); }
 .stepbox { background: var(--bg); border: 1px dashed var(--border); border-radius: 8px; padding: 14px 16px; margin: 6px 0 10px; display: none; }
 .stepbox.show { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
 .stepbox canvas.digit { width: 70px; height: 70px; border: 1px solid var(--border); border-radius: 4px; }
 .wgrid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 8px; }
-.wgrid canvas { width: 100%; border: 1px solid var(--border); border-radius: 3px; }
+.wgrid canvas { display: block; width: 100%; aspect-ratio: 1; border: 1px solid var(--border); border-radius: 3px; }
 
 /* 对照表 */
 .cmp { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
 .cmp th, .cmp td { border: 1px solid var(--border); padding: 7px 12px; text-align: center; }
-.cmp th { background: var(--bg); color: var(--dim); font-weight: 600; }
+.cmp th { background: var(--bg); color: var(--muted); font-weight: 600; }
 .cmp td:first-child { text-align: left; }
 .cmp td.num { font-family: 'SF Mono', Consolas, monospace; }
 .cmp tr.best td.acc { color: var(--green); font-weight: 700; }
 .heads { display: flex; gap: 30px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
 
 /* 罚分 / 推力 */
-.pen-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
-@media (max-width: 640px) { .pen-row { grid-template-columns: 1fr; } }
+.pen-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 10px; }
+@media (max-width: 640px) {
+  .pen-row { grid-template-columns: minmax(0, 1fr); }
+  .lab-panel { padding: 12px; }
+}
 .slider-row { display: flex; align-items: center; gap: 12px; margin: 14px 0 4px; flex-wrap: wrap; }
-.slider-row input { flex: 1; min-width: 200px; accent-color: #1f6feb; }
-.legend { font-size: 13px; color: var(--dim); }
+.slider-row input { flex: 1; min-width: 200px; accent-color: var(--accent); }
+.legend { font-size: 13px; color: var(--muted); }
 .legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin: 0 4px 0 10px; }
 
-.closing { text-align: center; color: var(--dim); margin-top: 20px; font-size: 15px; }
 </style>
 </head>
-<body>
+<body class="walkthrough">
 <div class="page">
 
   <div class="hero">
@@ -157,7 +107,7 @@ canvas { image-rendering: pixelated; }
         <canvas class="chart" id="s1-chart" width="640" height="250"></canvas>
         <div class="legend">
           <i style="background:var(--accent)"></i>评委打的分 z
-          <i style="background:none;border:1px solid var(--text);height:8px"></i>目标（正确那格 1，其余 0）
+          <i style="background:none;border:1px solid var(--ink);height:8px"></i>目标（正确那格 1，其余 0）
           <i style="background:var(--red)"></i>残差 e = z − 目标（下方数字是 e²）
         </div>
       </div>
@@ -230,7 +180,7 @@ canvas { image-rendering: pixelated; }
         <canvas class="digit" id="step-digit" width="14" height="14"></canvas>
         <div class="note" id="step-label"></div>
       </div>
-      <div style="flex:1; min-width:280px">
+      <div style="flex:1; min-width:min(280px, 100%)">
         <canvas class="chart" id="step-chart" width="600" height="170"></canvas>
         <div class="note" id="step-cap"></div>
       </div>
@@ -256,7 +206,7 @@ canvas { image-rendering: pixelated; }
       <span class="note" id="refit-hint">先在步骤 3 下山</span>
     </div>
     <div id="refit-out" style="display:none">
-      <table class="cmp" id="refit-table"></table>
+      <div class="table-scroll"><table class="cmp" id="refit-table"></table></div>
       <div class="heads">
         <div class="mat"><canvas id="head-sgd" width="10" height="64" style="width:50px;height:200px"></canvas><div class="cap">下山得到的 W₂</div></div>
         <div class="mat"><canvas id="head-ls" width="10" height="64" style="width:50px;height:200px"></canvas><div class="cap">正规方程算出的 W₂</div></div>
@@ -288,15 +238,17 @@ canvas { image-rendering: pixelated; }
   <div class="step-card">
     <div class="step-head"><div class="step-num">6</div><h2>成绩对照</h2></div>
     <p>前面每算一次、每下完一次山，结果都记在这里（同一个网络结构、同一批 6000 张卡片、同一套 500 道考题）：</p>
-    <table class="cmp" id="runs-table"></table>
+    <div class="table-scroll"><table class="cmp" id="runs-table"></table></div>
     <p class="closing">最小二乘能把<b>最后一层</b>一步算到碗底；第一层的模板，还是得靠下山一点点拧出来。<br>
       这就是为什么：线性的那一层有公式，往里走只剩梯度下降。</p>
   </div>
 
 </div>
 
+<script src="../../shared/demo-theme.js"></script>
+<script src="../../shared/math-canvas.js?v=light-canvas-3"></script>
 <script src="../what-is-nn/mnist_data.js"></script>
 <script src="core.js"></script>
-<script src="sketch.js"></script>
+<script src="sketch.js?v=light-canvas-3"></script>
 </body>
 </html>

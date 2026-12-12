@@ -16,21 +16,30 @@ function mathCanvasPalette() {
 }
 
 function MathViz(opts = {}) {
+  const palette = mathCanvasPalette();
   let w = opts.w || opts.size || 560;  // 画布宽(像素;不传 w/h 则沿用 size 正方形)
   let h = opts.h || opts.size || 560;  // 画布高(像素)
-  const unit = opts.unit || 40;        // 1 个数学单位 = 多少像素
-  const snap = opts.snap || unit / 2;  // 拖拽吸附步长
+  let unit = opts.unit || 40;          // 1 个数学单位 = 多少像素
+  const snapUnits = (opts.snap || unit / 2) / unit;
 
   const handles = {};                  // 可拖拽端点:name -> { pos, col }
   let dragging = null;
 
   const api = {
-    unit,
+    palette,
+    get unit() { return unit; },
     get w() { return w; },
     get h() { return h; },
 
-    // 画布尺寸变化时调用;端点以数学像素相对原点存储,原点始终居中,位置自动保持
-    resize(nw, nh) { w = nw; h = nh; },
+    // 缩放画布时保留端点的数学坐标，只改变每一格占的像素数。
+    resize(nw, nh, nextUnit = unit) {
+      if (nextUnit !== unit) {
+        for (const handle of Object.values(handles)) handle.pos.mult(nextUnit / unit);
+        unit = nextUnit;
+      }
+      w = nw;
+      h = nh;
+    },
 
     // ---- 坐标变换 ----
     // 数学像素(y 向上,原点中心) -> 屏幕像素(y 向下,原点左上)
@@ -43,12 +52,13 @@ function MathViz(opts = {}) {
     fromUnits(x, y) { return createVector(x * unit, y * unit); },
 
     // ---- 绘制基元 ----
-    drawGrid() {
+    drawGrid(clearCanvas = true) {
       push();
-      stroke(40, 44, 60); strokeWeight(1);
+      if (clearCanvas) background(palette.bg);
+      stroke(palette.grid); strokeWeight(1);
       for (let x = (w / 2) % unit; x < w; x += unit) line(x, 0, x, h);
       for (let y = (h / 2) % unit; y < h; y += unit) line(0, y, w, y);
-      stroke(90, 96, 120); strokeWeight(1.5);
+      stroke(palette.axis); strokeWeight(1.5);
       line(0, h / 2, w, h / 2);   // x 轴
       line(w / 2, 0, w / 2, h);   // y 轴
       pop();
@@ -69,7 +79,7 @@ function MathViz(opts = {}) {
     // 0 只在原点标一次;贴近画布边缘的刻度不画,避免被裁掉一半
     drawTicks(col, step = 1) {
       push();
-      noStroke(); fill(col || color(154, 160, 180)); textSize(10);
+      noStroke(); fill(col || palette.muted); textSize(10);
       const maxX = Math.ceil(w / 2 / unit / step) * step;
       const maxY = Math.ceil(h / 2 / unit / step) * step;
       textAlign(CENTER, TOP);
@@ -140,6 +150,7 @@ function MathViz(opts = {}) {
     onDragged() {
       if (!dragging) return;
       const local = this.toLocal(mouseX, mouseY);
+      const snap = snapUnits * unit;
       local.x = Math.round(local.x / snap) * snap;
       local.y = Math.round(local.y / snap) * snap;
       handles[dragging].pos = local;

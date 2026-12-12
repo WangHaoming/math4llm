@@ -4,70 +4,24 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>机器是怎么"学会"认字的？</title>
+<link rel="stylesheet" href="../../shared/style.css">
 <style>
-/* ── 主题（沿用 viz_static 的暗色变量）───────────────────────────────────── */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-:root {
-  --bg:      #0d1117;
-  --panel:   #161b22;
-  --border:  #30363d;
-  --text:    #c9d1d9;
-  --dim:     #8b949e;
-  --accent:  #58a6ff;
-  --red:     #f85149;
-  --green:   #3fb950;
-  --yellow:  #d29922;
-  --orange:  #d2691e;
-}
-body {
-  background: var(--bg); color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  font-size: 15px; line-height: 1.8;
-}
 .mono { font-family: 'SF Mono', Consolas, monospace; }
 
-/* ── 页面骨架：单列居中，步骤卡片 ─────────────────────────────────────────── */
-.page { max-width: 860px; margin: 0 auto; padding: 40px 20px 80px; }
-.hero { text-align: center; margin-bottom: 48px; }
-.hero h1 { font-size: 30px; margin-bottom: 12px; }
-.hero p { color: var(--dim); font-size: 15px; }
-
-.step-card {
-  background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
-  padding: 28px 32px; margin-bottom: 36px;
-}
-.step-head { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
-.step-num {
-  width: 36px; height: 36px; min-width: 36px; border-radius: 50%;
-  background: var(--accent); color: #fff; font-weight: 700; font-size: 18px;
-  display: flex; align-items: center; justify-content: center;
-}
-.step-head h2 { font-size: 20px; }
-.step-card > p { margin-bottom: 14px; }
-.note { color: var(--dim); font-size: 13px; }
-
-.btn {
-  display: inline-block; padding: 9px 20px; border-radius: 8px;
-  border: 1px solid var(--border); background: #21262d; color: var(--text);
-  cursor: pointer; font-family: inherit; font-size: 15px; transition: background .15s;
-}
-.btn:hover { background: #30363d; }
-.btn.primary { background: #1f6feb; border-color: #388bfd; color: #fff; }
-.btn.primary:hover { background: #388bfd; }
-.btn:disabled { opacity: .45; cursor: default; }
-.btn.done { background: #1a3620; border-color: var(--green); color: var(--green); }
 
 canvas { image-rendering: pixelated; }
+#loss-chart, .diagram-wrap canvas { image-rendering: auto; }
+.seg { margin-bottom: 8px; }
 
 /* ── 步骤 1：卡片画廊 ────────────────────────────────────────────────────── */
 .gallery { display: grid; grid-template-columns: repeat(8, 1fr); gap: 12px; margin: 16px 0; }
 .g-item { text-align: center; }
 .g-item canvas { border: 1px solid var(--border); border-radius: 4px; width: 100%; }
-.g-item .lab { font-size: 12px; color: var(--dim); }
+.g-item .lab { font-size: 12px; color: var(--muted); }
 
 /* ── 步骤 2：示意图 + 8 道题 ─────────────────────────────────────────────── */
 .diagram-wrap { text-align: center; margin: 18px 0; }
-.diagram-wrap canvas { max-width: 100%; }
+.diagram-wrap canvas { display: block; width: 100%; }
 .samples { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 16px; }
 .sample { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; text-align: center; }
 .sample canvas { width: 56px; height: 56px; border-radius: 4px; }
@@ -78,36 +32,33 @@ canvas { image-rendering: pixelated; }
 
 /* ── 步骤 3：训练区 ─────────────────────────────────────────────────────── */
 .lab-panel { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px 18px; margin: 14px 0 4px; }
-.lab-panel .lab-title { color: var(--dim); font-size: 13px; margin-bottom: 8px; }
+.lab-panel .lab-title { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
 .lab-panel label { display: block; font-size: 14px; padding: 3px 0; cursor: pointer; }
-.lab-panel input { accent-color: #1f6feb; margin-right: 6px; }
-.lab-panel .why { color: var(--dim); }
+.lab-panel input { accent-color: var(--accent); margin-right: 6px; }
+.lab-panel .why { color: var(--muted); }
 .runs-table { border-collapse: collapse; font-size: 13px; margin-top: 6px; }
 .runs-table th, .runs-table td { border: 1px solid var(--border); padding: 5px 12px; text-align: center; }
-.runs-table th { background: var(--bg); color: var(--dim); font-weight: 600; }
+.runs-table th { background: var(--bg); color: var(--muted); font-weight: 600; }
 .runs-table td.acc { font-family: 'SF Mono', Consolas, monospace; font-weight: 700; }
 .runs-table tr.best td { color: var(--green); }
 .train-controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 12px 0 20px; }
 .train-stats { display: flex; gap: 28px; flex-wrap: wrap; margin-bottom: 18px; }
-.stat .k { color: var(--dim); font-size: 13px; }
+.stat .k { color: var(--muted); font-size: 13px; }
 .stat .v { font-size: 30px; font-weight: 700; color: var(--accent); }
 .stat .v.green { color: var(--green); }
 #loss-chart { display: block; width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 20px; }
-.chart-title { color: var(--dim); font-size: 13px; margin-bottom: 6px; }
+.chart-title { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
 
 .stepbox { background: var(--bg); border: 1px dashed var(--border); border-radius: 8px; padding: 16px; margin-bottom: 20px; display: none; }
 .stepbox.show { display: block; }
 .stepbox-row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
 .stepbox .cell { text-align: center; }
-.stepbox .cell .cap { font-size: 12px; color: var(--dim); margin-top: 6px; max-width: 200px; }
+.stepbox .cell .cap { font-size: 12px; color: var(--muted); margin-top: 6px; max-width: 200px; }
 .stepbox canvas.digit { width: 84px; height: 84px; border: 1px solid var(--border); border-radius: 4px; }
 .guess-line { font-size: 17px; margin-top: 8px; }
-.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; margin-bottom: 8px; }
-.seg button { padding: 3px 12px; border: none; background: var(--panel); color: var(--dim); cursor: pointer; font-family: inherit; font-size: 12px; }
-.seg button.on { background: #1f6feb; color: #fff; }
 
 .wgrid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 8px; }
-.wgrid canvas { width: 100%; border: 1px solid var(--border); border-radius: 3px; cursor: pointer; }
+.wgrid canvas { display: block; width: 100%; aspect-ratio: 1; border: 1px solid var(--border); border-radius: 3px; cursor: pointer; }
 .wgrid canvas:hover { border-color: var(--accent); }
 
 /* ── 参数检查器弹层 ─────────────────────────────────────────────────────── */
@@ -116,52 +67,56 @@ canvas { image-rendering: pixelated; }
 .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 22px 26px; max-width: 92vw; max-height: 90vh; overflow: auto; }
 .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 24px; }
 .modal-head h3 { font-size: 17px; }
-.modal-close { cursor: pointer; color: var(--dim); font-size: 22px; line-height: 1; }
-.modal-close:hover { color: var(--text); }
-.modal .sub { color: var(--dim); font-size: 13px; margin-bottom: 14px; }
-.psec-title { color: var(--dim); font-size: 12px; font-weight: 700; margin: 16px 0 6px; }
+.modal-close { cursor: pointer; color: var(--muted); font-size: 22px; line-height: 1; }
+.modal-close:hover { color: var(--ink); }
+.modal .sub { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+.psec-title { color: var(--muted); font-size: 12px; font-weight: 700; margin: 16px 0 6px; }
 .ptable { border-collapse: collapse; font-family: 'SF Mono', Consolas, monospace; font-size: 9px; }
-.ptable td { border: 1px solid rgba(48,54,61,.6); padding: 0; width: 40px; height: 22px; text-align: center; white-space: nowrap; }
-.ptable td.head { background: var(--bg); color: var(--dim); font-size: 10px; border-color: var(--border); }
+.ptable td { border: 1px solid var(--border); padding: 0; width: 40px; height: 22px; text-align: center; white-space: nowrap; }
+.ptable td.head { background: var(--bg); color: var(--muted); font-size: 10px; border-color: var(--border); }
 .ptable.wide td { width: 52px; font-size: 10px; }
-.btn.small { padding: 3px 12px; font-size: 12px; }
 .lang-btn { position: fixed; top: 14px; right: 16px; z-index: 50; }
-.train-summary { display: none; margin-top: 16px; padding: 12px 16px; border: 1px solid var(--green); border-radius: 8px; color: var(--green); background: rgba(63,185,80,.08); }
+.train-summary { display: none; margin-top: 16px; padding: 12px 16px; border: 1px solid var(--green); border-radius: 8px; color: var(--green); background: color-mix(in srgb, var(--green) 8%, var(--bg)); }
 .train-summary.show { display: block; }
 
 /* ── 步骤 4：画板 ───────────────────────────────────────────────────────── */
 .draw-row { display: flex; gap: 28px; flex-wrap: wrap; margin-top: 8px; }
-#draw-board { background: #000; border: 2px solid var(--border); border-radius: 8px; cursor: crosshair; touch-action: none; }
-.draw-side { display: flex; flex-direction: column; gap: 10px; }
+#draw-board { width: min(280px, 100%); height: auto; background: #000; border: 2px solid var(--border); border-radius: 8px; cursor: crosshair; touch-action: none; }
+.draw-side { display: flex; flex-direction: column; gap: 10px; max-width: 100%; min-width: 0; }
+#draw-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 #seen-canvas { width: 84px; height: 84px; border: 1px solid var(--border); border-radius: 4px; background: #000; }
 .hidden-side { display: flex; flex-direction: column; gap: 8px; align-items: center; text-align: center; }
 #hidden-map { width: 152px; height: 152px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; background: var(--bg); }
 #hidden-map:hover { border-color: var(--accent); }
-.pred-panel { flex: 1; min-width: 240px; }
+.pred-panel { flex: 1; min-width: min(240px, 100%); }
 #pred-title { font-size: 22px; font-weight: 700; margin-bottom: 12px; min-height: 34px; }
 .pred-item { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; }
 .pred-digit { width: 24px; text-align: center; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; font-size: 14px; }
-.pred-bar-bg { flex: 1; height: 14px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+.pred-bar-bg { flex: 1; height: 14px; background: var(--soft); border-radius: 4px; overflow: hidden; }
 .pred-bar { height: 100%; background: var(--accent); border-radius: 4px; width: 0; transition: width .12s; }
 .pred-item.top .pred-bar { background: var(--green); }
-.pred-pct { width: 46px; text-align: right; color: var(--dim); font-size: 12px; }
-#untrained-warn { display: none; margin-top: 12px; padding: 10px 14px; border: 1px solid var(--yellow); border-radius: 8px; color: var(--yellow); background: rgba(210,153,34,.08); font-size: 14px; }
+.pred-pct { width: 46px; text-align: right; color: var(--muted); font-size: 12px; }
+#untrained-warn { display: none; margin-top: 12px; padding: 10px 14px; border: 1px solid var(--yellow); border-radius: 8px; color: var(--yellow); background: color-mix(in srgb, var(--yellow) 8%, var(--bg)); font-size: 14px; }
 #untrained-warn.show { display: block; }
 
 /* ── 步骤 5：对比表 ─────────────────────────────────────────────────────── */
 .cmp-table { width: 100%; border-collapse: collapse; margin: 16px 0; }
 .cmp-table th, .cmp-table td { border: 1px solid var(--border); padding: 10px 14px; text-align: left; font-size: 14px; }
-.cmp-table th { background: var(--bg); color: var(--dim); font-weight: 600; }
-.cmp-table td:first-child { color: var(--dim); }
+.cmp-table th { background: var(--bg); color: var(--muted); font-weight: 600; }
+.cmp-table td:first-child { color: var(--muted); }
 .flow { text-align: center; margin: 20px 0 8px; font-size: 15px; }
 .flow .row { margin: 8px 0; }
-.flow .tag { display: inline-block; min-width: 92px; color: var(--dim); font-size: 13px; }
+.flow .tag { display: inline-block; min-width: 92px; color: var(--muted); font-size: 13px; }
 .flow .box { display: inline-block; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 6px 14px; margin: 0 4px; }
 .flow .arrow { color: var(--accent); margin: 0 4px; }
-.closing { text-align: center; color: var(--dim); margin-top: 20px; font-size: 15px; }
+@media (max-width: 480px) {
+  .gallery { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .samples { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .walkthrough .lang-btn { position: static; display: block; margin: 12px 14px 0 auto; }
+}
 </style>
 </head>
-<body>
+<body class="walkthrough">
 <button class="btn small lang-btn" id="btn-lang">English</button>
 <div class="page">
 
@@ -218,7 +173,7 @@ canvas { image-rendering: pixelated; }
           <div class="guess-line" id="step-guess"></div>
           <div class="cap" data-i18n="step-digit-cap">这一步 32 张卡片中的第 1 张</div>
         </div>
-        <div class="cell" style="flex:1; min-width:260px">
+        <div class="cell" style="flex:1; min-width:min(260px, 100%)">
           <div class="seg">
             <button id="delta-mode-mag" class="on" data-i18n="seg-mag">幅度</button>
             <button id="delta-mode-dir" data-i18n="seg-dir">方向</button>
@@ -247,7 +202,7 @@ canvas { image-rendering: pixelated; }
 
     <div id="runs-wrap" style="display:none">
       <div class="chart-title" style="margin-top:20px" data-i18n="runs-title">成绩对比——每训练完一轮自动记一行</div>
-      <table class="runs-table" id="runs-table"></table>
+      <div class="table-scroll"><table class="runs-table" id="runs-table"></table></div>
     </div>
   </div>
 
@@ -259,13 +214,13 @@ canvas { image-rendering: pixelated; }
     <div class="draw-row">
       <div class="draw-side">
         <canvas id="draw-board" width="280" height="280"></canvas>
-        <div style="display:flex; gap:10px; align-items:center">
+        <div id="draw-tools">
           <button class="btn" id="btn-clear" data-i18n="btn-clear">🧹 清空</button>
           <canvas id="seen-canvas" width="14" height="14" title="机器实际看到的样子"></canvas>
           <span class="note" data-i18n="seen-note">← 机器实际看到的<br>14×14 版本</span>
         </div>
         <label class="note" style="cursor:pointer; max-width:280px">
-          <input type="checkbox" id="opt-center" checked style="accent-color:#1f6feb; margin-right:4px"><span data-i18n="center-label">自动把字裁剪、居中后再给机器看<br>
+          <input type="checkbox" id="opt-center" checked style="accent-color:var(--accent); margin-right:4px"><span data-i18n="center-label">自动把字裁剪、居中后再给机器看<br>
           <span style="color:var(--yellow)">做个实验：关掉它，在角落写个数字——你会发现机器立刻不认识了。因为它的每个"模板"都绑定着固定位置，位置也是特征的一部分。开关切换会立即用当前笔迹重新识别，可对比。</span></span>
         </label>
       </div>
@@ -286,12 +241,12 @@ canvas { image-rendering: pixelated; }
   <div class="step-card">
     <div class="step-head"><div class="step-num">5</div><h2 data-i18n="s5-title">你刚才看到的，就是 ChatGPT 的原理</h2></div>
     <p data-i18n="s5-p1">刚才这个小网络和 ChatGPT 这类"大模型"，本质上是同一件事，只是三个数字不一样：</p>
-    <table class="cmp-table" data-i18n="s5-table">
+    <div class="table-scroll"><table class="cmp-table" data-i18n="s5-table">
       <tr><th></th><th>这个小演示</th><th>ChatGPT 这样的大模型</th></tr>
       <tr><td>看的例子</td><td>6000~60000 张手写数字</td><td>几乎整个互联网的文字</td></tr>
       <tr><td>旋钮（参数）数量</td><td>1.3 万个</td><td>上千亿个</td></tr>
       <tr><td>学的任务</td><td>看图 → 猜是哪个数字</td><td>看前文 → 猜下一个字是什么</td></tr>
-    </table>
+    </table></div>
     <div class="flow" data-i18n="s5-flow">
       <div class="row"><span class="tag">本页演示</span><span class="box">随机旋钮</span><span class="arrow">→</span><span class="box">🔁 看卡片 · 对答案 · 拧旋钮</span><span class="arrow">→</span><span class="box">会认新字迹的旋钮</span></div>
       <div class="row"><span class="tag">大模型</span><span class="box">随机旋钮</span><span class="arrow">→</span><span class="box">🔁 看文字 · 对答案 · 拧旋钮</span><span class="arrow">→</span><span class="box">会答新问题的旋钮</span></div>
@@ -316,6 +271,8 @@ canvas { image-rendering: pixelated; }
   </div>
 </div>
 
+<script src="../../shared/demo-theme.js"></script>
+<script src="../../shared/math-canvas.js"></script>
 <script src="mnist_data.js"></script>
 <script>
 'use strict';
@@ -547,6 +504,21 @@ function evalAccuracy() {
 }
 
 // ── 渲染工具 ──────────────────────────────────────────────────────────────────
+// 旧缓存或独立打开页面时，公共的绘图脚本可能还未更新。
+const chartPalette = typeof demoPalette !== 'undefined' ? demoPalette : {
+  bg: '#ffffff', ink: '#191d20', muted: '#5e666e', grid: '#d7dce1', axis: '#68737e', accent: '#255ed6',
+};
+function prepareDigitChart(canvas, minHeight) {
+  if (typeof prepareDemoChart === 'function' && typeof demoPalette !== 'undefined') {
+    return prepareDemoChart(canvas, minHeight);
+  }
+  const { width: W, height: H } = canvas;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = chartPalette.bg;
+  ctx.fillRect(0, 0, W, H);
+  return { ctx, W, H };
+}
+
 // RdBu 色带（蓝=负 白=0 红=正），移植自 viz_static
 const COLOR_STOPS = [
   [-1.0, [49, 54, 149]], [-0.5, [69, 117, 180]], [-0.25, [145, 191, 219]],
@@ -586,7 +558,6 @@ function renderDigit(canvas, values, float01) {
 
 // 一个"打分小组"的旋钮照片：W1 的第 j 列（196 个值）按该列绝对值最大归一，RdBu 上色
 function renderWeightImage(canvas, W1, j, diffMode, sharedMax) {
-  canvas.width = S; canvas.height = S;
   const ctx = canvas.getContext('2d');
   const img = ctx.createImageData(S, S);
   let m = sharedMax;
@@ -610,6 +581,8 @@ function buildGrid(rootId, onClick) {
   const canvases = [];
   for (let j = 0; j < HIDDEN; j++) {
     const cvs = document.createElement('canvas');
+    cvs.width = S;
+    cvs.height = S;
     cvs.title = `打分小组 #${j}，点击查看具体数值`;
     cvs.addEventListener('click', () => onClick(j));
     root.appendChild(cvs);
@@ -660,16 +633,12 @@ function renderLossStat() {
     : `——当前 <b style="color:var(--accent)">${lastLoss.toFixed(2)}</b>（≈ 给正确答案的平均把握 ${conf}%）`;
 }
 function drawLossChart() {
-  const cvs = document.getElementById('loss-chart');
-  const W = cvs.width, H = cvs.height;
-  const ctx = cvs.getContext('2d');
+  const { ctx, W, H } = prepareDigitChart(document.getElementById('loss-chart'));
   const PAD = { top: 14, right: 16, bottom: 28, left: 46 };
-  ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = '#0d1117'; ctx.fillRect(0, 0, W, H);
-  if (losses.length < 2) {
-    ctx.fillStyle = '#8b949e'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+  if (!losses.length) {
+    ctx.fillStyle = chartPalette.muted; ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(EN() ? 'Click "One step" or "Start learning" — the error curve will appear here'
-                      : '点「学一步」或「开始学习」，这里会画出犯错程度的变化', W / 2, H / 2);
+                      : '点「学一步」，查看犯错程度', W / 2, H / 2, W - 24);
     return;
   }
   const xMin = losses[0].step, xMax = losses[losses.length - 1].step;
@@ -678,21 +647,21 @@ function drawLossChart() {
   yMin = Math.max(0, yMin * 0.9); yMax *= 1.05;
   const toX = s => PAD.left + (s - xMin) / (xMax - xMin + 1e-9) * (W - PAD.left - PAD.right);
   const toY = l => H - PAD.bottom - (l - yMin) / (yMax - yMin + 1e-9) * (H - PAD.top - PAD.bottom);
-  ctx.strokeStyle = '#21262d'; ctx.lineWidth = 1;
+  ctx.strokeStyle = chartPalette.grid; ctx.lineWidth = 1;
   for (let i = 0; i <= 4; i++) {
     const y = PAD.top + i * (H - PAD.top - PAD.bottom) / 4;
     ctx.beginPath(); ctx.moveTo(PAD.left, y); ctx.lineTo(W - PAD.right, y); ctx.stroke();
-    ctx.fillStyle = '#8b949e'; ctx.font = '10px monospace'; ctx.textAlign = 'right';
+    ctx.fillStyle = chartPalette.muted; ctx.font = '10px monospace'; ctx.textAlign = 'right';
     ctx.fillText((yMax - i * (yMax - yMin) / 4).toFixed(2), PAD.left - 6, y + 3);
   }
-  ctx.fillStyle = '#8b949e'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(EN() ? 'start' : '刚开始', toX(xMin), H - 8);
-  ctx.fillText(EN() ? `batch ${xMax}` : `第 ${xMax} 批`, toX(xMax), H - 8);
-  ctx.strokeStyle = '#58a6ff'; ctx.lineWidth = 1.5; ctx.beginPath();
+  ctx.fillStyle = chartPalette.muted; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+  if (xMin !== xMax) ctx.fillText(EN() ? 'start' : '刚开始', toX(xMin), H - 8);
+  ctx.fillText(EN() ? `batch ${xMax}` : `第 ${xMax} 批`, Math.min(toX(xMax), W - 30), H - 8);
+  ctx.strokeStyle = chartPalette.accent; ctx.lineWidth = 1.5; ctx.beginPath();
   losses.forEach((d, i) => { const x = toX(d.step), y = toY(d.loss); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
   ctx.stroke();
   const last = losses[losses.length - 1];
-  ctx.fillStyle = '#58a6ff';
+  ctx.fillStyle = chartPalette.accent;
   ctx.beginPath(); ctx.arc(toX(last.step), toY(last.loss), 3, 0, Math.PI * 2); ctx.fill();
 }
 
@@ -827,13 +796,12 @@ function openOutputModal() {
 
 // 网络示意图：像素缩略 → 64 个小圆 → 0~9 十格（纯装饰，帮助建立直觉）
 function drawNetworkDiagram() {
-  const cvs = document.getElementById('net-diagram');
-  const ctx = cvs.getContext('2d');
-  const W = cvs.width, H = cvs.height;
-  ctx.clearRect(0, 0, W, H);
-  const inX = 90, hidX = W / 2, outX = W - 110;
+  const { ctx, W, H } = prepareDigitChart(document.getElementById('net-diagram'), 270);
+  const inX = Math.max(38, W / 8), hidX = W / 2, outX = W - Math.max(42, W * 0.15);
   // 连线（抽样画一部分，全画会糊成一团）
-  ctx.strokeStyle = 'rgba(139,148,158,0.14)'; ctx.lineWidth = 1;
+  ctx.save();
+  ctx.globalAlpha = 0.36;
+  ctx.strokeStyle = chartPalette.muted; ctx.lineWidth = 1;
   for (let j = 0; j < HIDDEN; j += 4) {
     const hy = 30 + (j / (HIDDEN - 1)) * (H - 60);
     for (let r = 0; r < 6; r++) {
@@ -845,6 +813,7 @@ function drawNetworkDiagram() {
       ctx.beginPath(); ctx.moveTo(hidX, hy); ctx.lineTo(outX - 14, oy); ctx.stroke();
     }
   }
+  ctx.restore();
   // 左：一张示例卡片（14×14 放大）
   const img = ctx.createImageData(S, S);
   for (let i = 0; i < PX; i++) {
@@ -855,26 +824,26 @@ function drawNetworkDiagram() {
   off.getContext('2d').putImageData(img, 0, 0);
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(off, inX - 32, H / 2 - 64, 64, 64);
-  ctx.strokeStyle = '#30363d'; ctx.strokeRect(inX - 32, H / 2 - 64, 64, 64);
+  ctx.strokeStyle = chartPalette.axis; ctx.strokeRect(inX - 32, H / 2 - 64, 64, 64);
   // 中：64 个小圆
-  ctx.fillStyle = '#58a6ff';
+  ctx.fillStyle = chartPalette.accent;
   for (let j = 0; j < HIDDEN; j++) {
     const y = 30 + (j / (HIDDEN - 1)) * (H - 60);
-    ctx.beginPath(); ctx.arc(hidX, y, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(hidX, y, Math.min(3, (H - 60) / (HIDDEN - 1) * 0.43), 0, Math.PI * 2); ctx.fill();
   }
   // 右：0~9 十个格子
   ctx.font = '13px monospace'; ctx.textAlign = 'center';
   for (let k = 0; k < OUT; k++) {
     const y = 32 + (k / (OUT - 1)) * (H - 64);
-    ctx.fillStyle = '#161b22'; ctx.strokeStyle = '#30363d';
+    ctx.fillStyle = chartPalette.bg; ctx.strokeStyle = chartPalette.axis;
     ctx.fillRect(outX - 14, y - 11, 28, 22); ctx.strokeRect(outX - 14, y - 11, 28, 22);
-    ctx.fillStyle = '#c9d1d9'; ctx.fillText(String(k), outX, y + 4);
+    ctx.fillStyle = chartPalette.ink; ctx.fillText(String(k), outX, y + 4);
   }
   // 文字标注
-  ctx.fillStyle = '#8b949e'; ctx.font = '12px sans-serif';
-  ctx.fillText(EN() ? '196 cells' : '196 个格子', inX, H / 2 + 90);
-  ctx.fillText(EN() ? '64 scoring crews' : '64 个打分小组', hidX, H - 4);
-  ctx.fillText(EN() ? 'scores for 0–9' : '给 0~9 打分', outX, H - 4);
+  ctx.fillStyle = chartPalette.muted; ctx.font = '12px sans-serif';
+  ctx.fillText(EN() ? '196 cells' : '196 个格子', inX, H / 2 + 90, W / 3 - 8);
+  ctx.fillText(EN() ? '64 scoring crews' : '64 个打分小组', hidX, H - 4, W / 3 - 8);
+  ctx.fillText(EN() ? 'scores for 0–9' : '给 0~9 打分', outX, H - 4, W / 3 - 8);
 }
 
 // ── 步骤 1：卡片画廊 ─────────────────────────────────────────────────────────
@@ -1173,7 +1142,8 @@ function clearBoard() {
 
 function boardPos(e) {
   const r = board.getBoundingClientRect();
-  return [(e.clientX - r.left) * board.width / r.width, (e.clientY - r.top) * board.height / r.height];
+  return [(e.clientX - r.left - board.clientLeft) * board.width / board.clientWidth,
+    (e.clientY - r.top - board.clientTop) * board.height / board.clientHeight];
 }
 board.addEventListener('pointerdown', e => {
   drawing = true; hasInk = true;
@@ -1400,6 +1370,7 @@ function toggleLang() {
 
 // ── 页面初始化 ───────────────────────────────────────────────────────────────
 document.getElementById('btn-shuffle').addEventListener('click', renderGallery);
+window.addEventListener('resize', () => { drawNetworkDiagram(); drawLossChart(); });
 document.getElementById('btn-step').addEventListener('click', stepOnce);
 document.getElementById('btn-train').addEventListener('click', startTraining);
 document.getElementById('btn-reset').addEventListener('click', resetAll);
@@ -1423,6 +1394,7 @@ document.getElementById('modal-overlay').addEventListener('click', e => {
 
 initRun();
 weightCanvases = buildGrid('weight-grid', openNeuronModal);
+renderWeightGrid();
 deltaCanvases = buildGrid('delta-grid', openDeltaModal);
 predBarRows = buildPredBars('pred-bars');
 
@@ -1430,7 +1402,6 @@ renderGallery();
 buildSamples();
 drawNetworkDiagram();
 renderSamplePredictions();
-renderWeightGrid();
 drawLossChart();
 updateStats();
 clearBoard();

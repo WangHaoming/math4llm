@@ -21,6 +21,13 @@ function gridUnit(w, h) {
 
 function placeVectors(w, h, a, b) {
   viz = MathViz({ w, h, unit: gridUnit(w, h) });
+  const palette = viz.palette;
+  COL.a = color(palette.red);
+  COL.b = color(palette.accent);
+  COL.sum = color(palette.green);
+  COL.proj = color(palette.yellow);
+  COL.ink = color(palette.ink);
+  COL.axis = color(palette.axis);
   viz.addHandle('a', a[0], a[1], COL.a);
   viz.addHandle('b', b[0], b[1], COL.b);
 }
@@ -30,11 +37,6 @@ function setup() {
   const canvas = createCanvas(w, h);
   canvas.parent('canvas-holder');
   canvas.elt.addEventListener('touchcancel', mouseReleased);
-  COL.a = color(255, 107, 107);
-  COL.b = color(77, 171, 247);
-  COL.sum = color(81, 207, 102);
-  COL.proj = color(255, 212, 59);
-  COL.white = color(255);
   placeVectors(w, h, [3, 1], [1, -2]);
 
   for (const [id, example] of Object.entries(EXAMPLES)) {
@@ -52,17 +54,11 @@ function setup() {
     const { w, h } = holderSize();
     if (w === width && h === height) return;
     resizeCanvas(w, h, true);
-    if (viz.unit === gridUnit(w, h)) {
-      viz.resize(w, h);
-    } else {
-      const a = viz.units('a'), b = viz.units('b');
-      placeVectors(w, h, [a.x, a.y], [b.x, b.y]);
-    }
+    viz.resize(w, h, gridUnit(w, h));
   }).observe(document.getElementById('canvas-holder'));
 }
 
 function draw() {
-  background(15, 17, 23);
   viz.drawGrid();
   viz.drawTicks(undefined, Math.ceil(24 / viz.unit));
 
@@ -85,13 +81,13 @@ function draw() {
   } else {
     if (showSum) {
       const sum = p5.Vector.add(a, b);
-      viz.dashedLine(a, sum, COL.sum, 90);
-      viz.dashedLine(b, sum, COL.sum, 90);
+      viz.dashedLine(a, sum, COL.sum, 145);
+      viz.dashedLine(b, sum, COL.sum, 145);
       drawVector(origin, sum, COL.sum);
     }
     if (showProjection) {
       const extension = b.copy().normalize().mult(Math.hypot(width, height));
-      viz.dashedLine(extension.copy().mult(-1), extension, COL.b, 70);
+      viz.dashedLine(extension.copy().mult(-1), extension, COL.b, 120);
     }
     drawVector(origin, b, COL.b);
     drawVector(origin, a, COL.a);
@@ -121,7 +117,7 @@ function drawVector(origin, tip, col) {
 }
 
 function drawProjection(origin, tip, foot, projection) {
-  viz.dashedLine(tip, foot, COL.white, 100);
+  viz.dashedLine(tip, foot, COL.ink, 170);
   if (foot.mag() >= 12) {
     viz.arrow(origin, foot, COL.proj, 5);
   } else {
@@ -147,8 +143,8 @@ function drawRotation(origin, a, b, { projection, cosine }, showProjection) {
   const progress = proofT * proofT * (3 - 2 * proofT);
   const ar = a.copy().rotate(-angle * progress), br = b.copy().rotate(-angle * progress);
 
-  drawVector(origin, a, fade(COL.a, 60));
-  drawVector(origin, b, fade(COL.b, 60));
+  drawVector(origin, a, fade(COL.a, 115));
+  drawVector(origin, b, fade(COL.b, 115));
   drawVector(origin, br, COL.b);
   drawVector(origin, ar, COL.a);
 
@@ -160,12 +156,12 @@ function drawRotation(origin, a, b, { projection, cosine }, showProjection) {
   const center = viz.toScreen(origin);
   push();
   noFill();
-  stroke(255, 255, 255, 110);
+  stroke(COL.axis);
   strokeWeight(1.5);
   if (angleA > 0) arc(center.x, center.y, 64, 64, -angleA, 0);
   if (angleA < 0) arc(center.x, center.y, 64, 64, 0, -angleA);
   pop();
-  viz.label(createVector(Math.cos(angleA / 2) * 46, Math.sin(angleA / 2) * 46), 'θ', COL.white);
+  viz.label(createVector(Math.cos(angleA / 2) * 46, Math.sin(angleA / 2) * 46), 'θ', COL.ink);
 }
 
 function updateProofPanel(a, b, { dot, lengthB, projection }) {

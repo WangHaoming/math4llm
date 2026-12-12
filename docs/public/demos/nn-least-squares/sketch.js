@@ -6,10 +6,6 @@ const D = NN.loadData(MNIST);
 const FACTORY = NN.initModel(HP.seed, HIDDEN);      // 出厂状态:和第一章同一个种子
 const TOTAL = NN.totalSteps(D.nTrain);              // 20 遍 × 187 批 = 3740 步
 
-const C = {
-  bg: '#0d1117', grid: '#21262d', axis: '#484f58', text: '#c9d1d9', dim: '#8b949e',
-  accent: '#58a6ff', green: '#3fb950', red: '#f85149', yellow: '#d29922',
-};
 const $ = id => document.getElementById(id);
 const pct = v => (v * 100).toFixed(1) + '%';
 const tick = () => new Promise(r => setTimeout(r, 0));
@@ -23,12 +19,31 @@ let busy = false;                // 有计算在跑时锁住按钮
 let lossKind = 'mse';
 let run = null;                  // 步骤 3 的一轮下山 {kind, next, steps, losses, refitAt}
 let training = false;
+let stepSignal = null;
 const runs = [];                 // 步骤 6 的成绩对照表
 
 const FAC_ACC = NN.evalAccuracy(FACTORY, D.testX, D.testLabels, D.nTest);
 const FAC_MSE = NN.meanSquaredError(FACTORY, D.trainX, D.trainLabels, D.nTrain);
 
 // ── 渲染工具 ────────────────────────────────────────────────────────────────
+// 旧缓存或独立预览缺少公共脚本时，图表仍可用自己的画布尺寸绘制。
+const chartPalette = typeof mathCanvasPalette === 'function' ? mathCanvasPalette()
+  : typeof demoPalette !== 'undefined' ? demoPalette : {
+    bg: '#ffffff', ink: '#191d20', muted: '#5e666e', grid: '#d7dce1', axis: '#68737e',
+    accent: '#255ed6', red: '#c13542', green: '#147a46', yellow: '#906100',
+  };
+
+function prepareNNChart(canvas) {
+  if (typeof mathCanvasPalette === 'function' && typeof prepareDemoChart === 'function') {
+    return prepareDemoChart(canvas);
+  }
+  const { width: W, height: H } = canvas;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = chartPalette.bg;
+  ctx.fillRect(0, 0, W, H);
+  return { ctx, W, H };
+}
+
 // RdBu 色带(蓝=负 白=0 红=正),与第一章相同
 const COLOR_STOPS = [
   [-1.0, [49, 54, 149]], [-0.5, [69, 117, 180]], [-0.25, [145, 191, 219]],
@@ -68,17 +83,6 @@ function renderMatrix(canvas, getVal, rows, cols) {
   }
   ctx.putImageData(img, 0, 0);
 }
-// 高清画布:按 devicePixelRatio 放大绘制缓冲,返回逻辑尺寸下的 ctx
-function hiDPI(cvs) {
-  if (!cvs.dataset.w) { cvs.dataset.w = cvs.width; cvs.dataset.h = cvs.height; }
-  const W = +cvs.dataset.w, H = +cvs.dataset.h, r = window.devicePixelRatio || 1;
-  if (cvs.width !== W * r) { cvs.width = W * r; cvs.height = H * r; }
-  const ctx = cvs.getContext('2d');
-  ctx.setTransform(r, 0, 0, r, 0, 0);
-  ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
-  return { ctx, W, H };
-}
 function dashedV(ctx, x, y1, y2, col, w = 2) {
   ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash([4, 3]);
   ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x, y2); ctx.stroke(); ctx.restore();
@@ -88,7 +92,7 @@ function niceStep(span) { return span > 12 ? 4 : span > 6 ? 2 : span > 3 ? 1 : 0
 // 十个分数的柱状图。mode = 'score':柱 = 分数 z,空心框 = 目标,红虚线 = 残差;
 // mode = 'signal':柱 = 输出层收到的调整信号(正 = 往下压,负 = 往上推)
 function drawTenBars(cvs, vals, label, mode) {
-  const { ctx, W, H } = hiDPI(cvs);
+  const { ctx, W, H } = prepareNNChart(cvs);
   const P = { top: 14, right: 10, bottom: mode === 'score' ? 44 : 30, left: 38 };
   const target = k => (k === label ? 1 : 0);
   let lo, hi;
@@ -105,9 +109,9 @@ function drawTenBars(cvs, vals, label, mode) {
   ctx.font = '10px monospace'; ctx.textAlign = 'right';
   for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) {
     const y = toY(v);
-    ctx.strokeStyle = Math.abs(v) < 1e-9 ? C.axis : C.grid; ctx.lineWidth = 1;
+    ctx.strokeStyle = Math.abs(v) < 1e-9 ? chartPalette.axis : chartPalette.grid; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(P.left, y); ctx.lineTo(W - P.right, y); ctx.stroke();
-    ctx.fillStyle = C.dim; ctx.fillText(+v.toFixed(1), P.left - 5, y + 3);
+    ctx.fillStyle = chartPalette.muted; ctx.fillText(+v.toFixed(1), P.left - 5, y + 3);
   }
   const sw = (W - P.left - P.right) / OUT, bw = Math.min(26, sw * 0.4);
   const y0 = toY(0);
@@ -116,29 +120,29 @@ function drawTenBars(cvs, vals, label, mode) {
     if (mode === 'score') {
       // 目标:正确那格画一个高 1 的空心框
       if (k === label) {
-        ctx.strokeStyle = C.text; ctx.lineWidth = 1.5;
+        ctx.strokeStyle = chartPalette.ink; ctx.lineWidth = 1.5;
         ctx.strokeRect(cx - bw / 2 - 4, toY(1), bw + 8, y0 - toY(1));
       }
-      ctx.fillStyle = k === label ? C.green : C.accent;
+      ctx.fillStyle = k === label ? chartPalette.green : chartPalette.accent;
       ctx.fillRect(cx - bw / 2, Math.min(y0, toY(v)), bw, Math.abs(toY(v) - y0) || 1);
       const t = target(k), e = v - t;
-      dashedV(ctx, cx + bw / 2 + 6, toY(v), toY(t), C.red);
+      dashedV(ctx, cx + bw / 2 + 6, toY(v), toY(t), chartPalette.red);
       ctx.textAlign = 'center';
-      ctx.fillStyle = C.yellow; ctx.font = '11px monospace';
-      ctx.fillText((e * e).toFixed(2), cx, H - P.bottom + 16);
-      if (v > hi || v < lo) { ctx.fillStyle = C.text; ctx.fillText((v > hi ? '↑' : '↓') + v.toFixed(1), cx, v > hi ? P.top + 10 : H - P.bottom - 4); }
+      ctx.fillStyle = chartPalette.yellow; ctx.font = '11px monospace';
+      ctx.fillText((e * e).toFixed(2), cx, H - P.bottom + 16, sw - 2);
+      if (v > hi || v < lo) { ctx.fillStyle = chartPalette.ink; ctx.fillText((v > hi ? '↑' : '↓') + v.toFixed(1), cx, v > hi ? P.top + 10 : H - P.bottom - 4, sw - 2); }
     } else {
-      ctx.fillStyle = v > 0 ? C.red : C.green;
+      ctx.fillStyle = v > 0 ? chartPalette.red : chartPalette.green;
       ctx.fillRect(cx - bw / 2, Math.min(y0, toY(v)), bw, Math.abs(toY(v) - y0) || 1);
-      ctx.textAlign = 'center'; ctx.font = '10px monospace'; ctx.fillStyle = C.dim;
-      ctx.fillText(v.toFixed(2), cx, v > 0 ? toY(v) - 4 : toY(v) + 12);
+      ctx.textAlign = 'center'; ctx.font = '10px monospace'; ctx.fillStyle = chartPalette.muted;
+      ctx.fillText(v.toFixed(2), cx, v > 0 ? toY(v) - 4 : toY(v) + 12, sw - 2);
     }
     ctx.textAlign = 'center'; ctx.font = '13px monospace';
-    ctx.fillStyle = k === label ? C.green : C.text;
+    ctx.fillStyle = k === label ? chartPalette.green : chartPalette.ink;
     ctx.fillText(String(k), cx, H - 8);
   }
   if (mode === 'score') {
-    ctx.textAlign = 'left'; ctx.font = '10px sans-serif'; ctx.fillStyle = C.yellow;
+    ctx.textAlign = 'left'; ctx.font = '10px sans-serif'; ctx.fillStyle = chartPalette.yellow;
     ctx.fillText('e²', 4, H - P.bottom + 16);
   }
 }
@@ -321,12 +325,12 @@ function renderWeightGrid() {
 }
 
 function drawLossChart() {
-  const { ctx, W, H } = hiDPI($('loss-chart'));
+  const { ctx, W, H } = prepareNNChart($('loss-chart'));
   const P = { top: 14, right: 16, bottom: 26, left: 46 };
   const L = run ? run.losses : [];
-  if (L.length < 2) {
-    ctx.fillStyle = C.dim; ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('点「下山一步」或「下山 3740 步」，这里会画出犯错程度的变化', W / 2, H / 2);
+  if (!L.length) {
+    ctx.fillStyle = chartPalette.muted; ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('点「下山一步」，查看犯错程度', W / 2, H / 2, W - 24);
     $('stat-loss').textContent = '';
     return;
   }
@@ -339,17 +343,19 @@ function drawLossChart() {
   ctx.font = '10px monospace'; ctx.textAlign = 'right';
   for (let i = 0; i <= 4; i++) {
     const y = P.top + i * (H - P.top - P.bottom) / 4;
-    ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(P.left, y); ctx.lineTo(W - P.right, y); ctx.stroke();
-    ctx.fillStyle = C.dim; ctx.fillText((yMax - i * (yMax - yMin) / 4).toFixed(2), P.left - 6, y + 3);
+    ctx.strokeStyle = chartPalette.grid; ctx.beginPath(); ctx.moveTo(P.left, y); ctx.lineTo(W - P.right, y); ctx.stroke();
+    ctx.fillStyle = chartPalette.muted; ctx.fillText((yMax - i * (yMax - yMin) / 4).toFixed(2), P.left - 6, y + 3);
   }
   ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('刚开始', toX(xMin), H - 8);
-  ctx.fillText(`第 ${xMax} 步`, toX(xMax) - 20, H - 8);
-  const col = run.kind === 'mse' ? C.green : C.accent;
+  if (xMin !== xMax) ctx.fillText('刚开始', toX(xMin), H - 8);
+  ctx.fillText(`第 ${xMax} 步`, Math.min(toX(xMax), W - 32), H - 8);
+  const col = run.kind === 'mse' ? chartPalette.green : chartPalette.accent;
   ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath();
   L.forEach((d, i) => { const x = toX(d.step), y = toY(d.loss); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
   ctx.stroke();
-  $('stat-loss').innerHTML = `——${KIND_NAME[run.kind]}，当前 <b style="color:${col}">${L[L.length - 1].loss.toFixed(3)}</b>`;
+  const last = L[L.length - 1];
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(toX(last.step), toY(last.loss), 3, 0, Math.PI * 2); ctx.fill();
+  $('stat-loss').innerHTML = `——${KIND_NAME[run.kind]}，当前 <b style="color:${col}">${last.loss.toFixed(3)}</b>`;
 }
 function updateStats() {
   $('stat-steps').textContent = run ? run.steps : '0';
@@ -384,11 +390,12 @@ function stepOnce() {
   run.losses.push({ step: run.steps, loss });
   renderDigit($('step-digit'), D.trainImages.subarray(first * PX, (first + 1) * PX));
   $('step-label').innerHTML = `这一批第 1 张<br>这是 ${y}`;
-  drawTenBars($('step-chart'), dz0, y, 'signal');
+  stepSignal = { values: dz0, label: y };
+  $('stepbox').classList.add('show');
+  drawTenBars($('step-chart'), stepSignal.values, stepSignal.label, 'signal');
   $('step-cap').innerHTML = run.kind === 'mse'
     ? '这张卡片给输出层的调整信号 <b class="l2">2(z − y)</b>：就是残差的两倍。红 = 这个分数太高、往下压；绿 = 太低、往上推。'
     : '交叉熵的调整信号 <b class="ce">p − y</b>：把分数换成把握 p 之后的"残差"。红 = 往下压；绿 = 往上推。';
-  $('stepbox').classList.add('show');
   setModel(model, trainTag());
   renderWeightGrid(); drawLossChart(); updateStats(); updateRefitButton();
 }
@@ -488,27 +495,30 @@ const PUSH = { mse: z => -2 * (z - 1), ce: z => 1 - ceP(z) };
 const ZR = [-2, 5];
 // shadeNote:给 z > 1 的区域铺一层浅红底并写上说明(推力图用)
 function drawCurves(cvs, fns, yr, z, shadeNote) {
-  const { ctx, W, H } = hiDPI(cvs);
+  const { ctx, W, H } = prepareNNChart(cvs);
   const P = { top: 12, right: 12, bottom: 26, left: 36 };
   const toX = v => P.left + (v - ZR[0]) / (ZR[1] - ZR[0]) * (W - P.left - P.right);
   const toY = v => P.top + (yr[1] - v) / (yr[1] - yr[0]) * (H - P.top - P.bottom);
   if (shadeNote) {
-    ctx.fillStyle = 'rgba(248,81,73,0.08)';
+    ctx.save();
+    ctx.globalAlpha = 0.08;
+    ctx.fillStyle = chartPalette.red;
     ctx.fillRect(toX(1), P.top, W - P.right - toX(1), H - P.top - P.bottom);
-    ctx.fillStyle = 'rgba(248,81,73,0.8)'; ctx.font = '11px sans-serif'; ctx.textAlign = 'right';
-    ctx.fillText(shadeNote, W - P.right - 6, H - P.bottom - 8);
+    ctx.restore();
+    ctx.fillStyle = chartPalette.red; ctx.font = '11px sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(shadeNote, W - P.right - 6, H - P.bottom - 8, W - P.left - P.right - 12);
   }
   ctx.font = '10px monospace';
   const st = niceStep(yr[1] - yr[0]);
   for (let v = Math.ceil(yr[0] / st) * st; v <= yr[1] + 1e-9; v += st) {
-    ctx.strokeStyle = Math.abs(v) < 1e-9 ? C.axis : C.grid;
+    ctx.strokeStyle = Math.abs(v) < 1e-9 ? chartPalette.axis : chartPalette.grid;
     ctx.beginPath(); ctx.moveTo(P.left, toY(v)); ctx.lineTo(W - P.right, toY(v)); ctx.stroke();
-    ctx.fillStyle = C.dim; ctx.textAlign = 'right'; ctx.fillText(+v.toFixed(1), P.left - 5, toY(v) + 3);
+    ctx.fillStyle = chartPalette.muted; ctx.textAlign = 'right'; ctx.fillText(+v.toFixed(1), P.left - 5, toY(v) + 3);
   }
   ctx.textAlign = 'center';
   for (let v = ZR[0]; v <= ZR[1]; v++) ctx.fillText(v, toX(v), H - 8);
-  dashedV(ctx, toX(1), P.top, H - P.bottom, C.dim, 1);
-  ctx.fillStyle = C.dim; ctx.textAlign = 'left'; ctx.fillText('目标 1', toX(1) + 4, P.top + 10);
+  dashedV(ctx, toX(1), P.top, H - P.bottom, chartPalette.muted, 1);
+  ctx.fillStyle = chartPalette.muted; ctx.textAlign = 'left'; ctx.fillText('目标 1', toX(1) + 4, P.top + 10);
   ctx.save();
   ctx.beginPath(); ctx.rect(P.left, P.top, W - P.left - P.right, H - P.top - P.bottom); ctx.clip();
   for (const [fn, col] of fns) {
@@ -520,7 +530,7 @@ function drawCurves(cvs, fns, yr, z, shadeNote) {
     ctx.stroke();
   }
   ctx.restore();
-  dashedV(ctx, toX(z), P.top, H - P.bottom, C.yellow, 1.5);
+  dashedV(ctx, toX(z), P.top, H - P.bottom, chartPalette.yellow, 1.5);
   for (const [fn, col] of fns) {
     const v = fn(z);
     if (v < yr[0] || v > yr[1]) continue;
@@ -530,8 +540,8 @@ function drawCurves(cvs, fns, yr, z, shadeNote) {
 function renderPenalty() {
   const z = +$('z-slider').value;
   $('z-val').textContent = z.toFixed(2);
-  drawCurves($('pen-chart'), [[PEN.mse, C.green], [PEN.ce, C.accent]], [0, 10], z);
-  drawCurves($('push-chart'), [[PUSH.mse, C.green], [PUSH.ce, C.accent]], [-8.5, 6.5], z, 'z > 1：答对了，平方误差还在往下按');
+  drawCurves($('pen-chart'), [[PEN.mse, chartPalette.green], [PEN.ce, chartPalette.accent]], [0, 10], z);
+  drawCurves($('push-chart'), [[PUSH.mse, chartPalette.green], [PUSH.ce, chartPalette.accent]], [-8.5, 6.5], z, 'z > 1：答对了，平方误差还在往下按');
   const pm = PUSH.mse(z), pc = PUSH.ce(z);
   const dir = v => (Math.abs(v) < 0.005 ? '不动' : v > 0 ? `往上推 ${v.toFixed(2)}` : `往下按 ${(-v).toFixed(2)}`);
   let say;
@@ -567,11 +577,16 @@ function renderTooRight() {
 // ── 启动 ────────────────────────────────────────────────────────────────────
 addRun({ layer1: '随机（出厂状态）', head: '随机（出厂状态）', steps: 0, lam: '—', acc: FAC_ACC });
 $('btn-train').textContent = trainIdleText();
-renderStep1();
 renderWeightGrid();
+renderStep1();
 drawLossChart();
 updateStats();
 updateRefitButton();
 renderPenalty();
 renderTooRight();
-window.addEventListener('resize', () => { renderStep1(training); drawLossChart(); renderPenalty(); });
+window.addEventListener('resize', () => {
+  renderStep1(training); drawLossChart(); renderPenalty();
+  if (stepSignal && $('stepbox').classList.contains('show')) {
+    drawTenBars($('step-chart'), stepSignal.values, stepSignal.label, 'signal');
+  }
+});

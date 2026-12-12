@@ -13,10 +13,12 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 
   <!-- 项目公共层(本 demo 的三维场景是专属能力,直接写在 sketch.js 里,不进 MathViz) -->
+  <script src="../../shared/demo-theme.js"></script>
   <script src="../../shared/katex-setup.js"></script>
 
   <!-- 本 demo 专属样式:3D 场景内的悬浮标签 + 左上角 2D 小窗 -->
   <style>
+    .projection-view { position: relative; display: flex; flex: 1; min-width: 0; }
     .canvas-holder { position: relative; }
     /* 场景内标签层:sketch.js 每帧把世界坐标投影成屏幕坐标后摆放标签 */
     #labelLayer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
@@ -24,33 +26,49 @@
       position: absolute; transform: translate(-50%, -130%);
       font-size: 12px; font-weight: 600; white-space: nowrap;
       padding: 1px 6px; border-radius: 6px;
-      background: rgba(15, 17, 23, .72);
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
     }
     #labelLayer .tag3d.small { font-size: 10.5px; font-weight: 400; padding: 0 4px; }
     /* 左上角 2D 小窗:熟悉的"散点 + 拟合直线"视角,与滑块同步 */
-    #inset2d {
+    .projection-inset {
       position: absolute; left: 12px; top: 12px;
+      margin: 0; pointer-events: none;
+    }
+    #inset2d {
+      display: block; max-width: 100%; height: auto;
       border: 1px solid var(--border); border-radius: 8px;
-      background: rgba(17, 19, 28, .88);
+      background: var(--bg);
     }
     #insetCap {
-      position: absolute; left: 12px; top: 186px;
-      font-size: 11px; color: var(--muted); pointer-events: none;
+      margin-top: 3px; font-size: 11px; color: var(--muted);
+    }
+    @media (max-width: 800px) {
+      .projection-view { flex: none; flex-direction: column; gap: 6px; }
+      .projection-view .canvas-holder { height: clamp(270px, 80vw, 400px); }
+      .projection-inset { position: static; }
+    }
+    @media (max-width: 480px) {
+      #labelLayer .tag3d { font-size: 11px; padding-inline: 4px; }
+      #labelLayer .tag3d.small { font-size: 9px; }
     }
   </style>
 </head>
 <body>
   <main class="demo">
-    <div class="canvas-holder" id="canvas-holder">
-      <canvas id="inset2d" width="220" height="170"></canvas>
-      <div id="insetCap">熟悉的视角:同一组 (k, b)</div>
-      <div id="labelLayer"></div>
+    <div class="projection-view">
+      <div class="canvas-holder" id="canvas-holder">
+        <div id="labelLayer"></div>
+      </div>
+      <figure class="projection-inset">
+        <canvas id="inset2d" width="220" height="170"></canvas>
+        <figcaption id="insetCap">熟悉的视角:同一组 (k, b)</figcaption>
+      </figure>
     </div>
 
     <section class="panel">
       <a class="back" href="../../index.html">← 返回合集</a>
       <h1>正交投影</h1>
-      <div class="sub">拖动画布旋转视角;拖动下面的 k、b 滑块,左上角小窗里的直线和 3D 里的黄色预测点会一起动</div>
+      <div class="sub">拖动画布旋转视角;拖动下面的 k、b 滑块,二维小图里的直线和 3D 里的黄色预测点会一起动</div>
 
       <div class="row"><span class="k">数据点 (x, y)</span></div>
       <div class="row"><span class="val" id="ptsText" style="font-size:12.5px">—</span></div>
@@ -89,7 +107,7 @@
 
       <div class="hint">
         3D 里那个三角形:<span class="sum">绿色虚线</span>是 y 到平面的垂线(最短距离),
-        <span style="color:#ffa94d">橙色虚线</span>是躺在平面里的误差(拖滑块可以消掉的部分),
+        <span style="color:var(--orange)">橙色虚线</span>是躺在平面里的误差(拖滑块可以消掉的部分),
         灰色实线(y 到 ŷ)是斜边——斜边永远比垂线长,所以最优预测只能是垂足。
         拖动 k、b 让 ŷ 滑向绿色垂足,残差线变绿、e·x 和 e·1 同时归零的那一刻,
         就是最小二乘解。
