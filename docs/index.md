@@ -27,6 +27,11 @@ features:
     details: 拖动两个向量,实时看加法、夹角,以及点积的几何意义——投影。
     link: /posts/dot-product/
     linkText: 线性代数
+  - icon: 🔄
+    title: 反向传播
+    details: 拖动隐藏状态，看三条连接怎样改变总误差，再对比多轮除法反推与乘法反传。
+    link: /posts/backpropagation/
+    linkText: 神经网络
   - icon: 📈
     title: 最小二乘 vs 最小绝对偏差
     details: 拖散点、调直线,同屏对比 L2 与 L1,看离群点如何拽走 L2 却拽不动 L1。
@@ -41,11 +46,6 @@ features:
     title: 用最小二乘训练神经网络
     details: 投票层用正规方程一步算出,第一层仍要下山;再看平方误差为什么不适合分类。
     link: /posts/nn-least-squares/
-    linkText: 神经网络
-  - icon: 🔄
-    title: 反向传播
-    details: 拖动隐藏状态，看三条连接怎样改变总误差，再对比多轮除法反推与乘法反传。
-    link: /posts/backpropagation/
     linkText: 神经网络
   - icon: ⏳
     title: 微分 · 导数(规划中)

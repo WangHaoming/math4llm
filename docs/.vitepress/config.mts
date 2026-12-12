@@ -6,10 +6,10 @@ const repo = 'https://github.com/WangHaoming/math4llm'
 const posts = [
   { text: '什么是神经网络', link: '/posts/what-is-nn/' },
   { text: '向量加法 · 点积', link: '/posts/dot-product/' },
+  { text: '反向传播', link: '/posts/backpropagation/' },
   { text: '最小二乘 vs 最小绝对偏差', link: '/posts/least-squares/' },
   { text: '正交投影 · 最小二乘的几何本质', link: '/posts/orthogonal-projection/' },
   { text: '用最小二乘训练神经网络', link: '/posts/nn-least-squares/' },
-  { text: '反向传播', link: '/posts/backpropagation/' },
 ]
 
 // https://vitepress.dev/reference/site-config
